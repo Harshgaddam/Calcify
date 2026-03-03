@@ -161,6 +161,31 @@ export const LOAN_CONSTANTS = {
     },
     calculationMethod: "cagr",
   },
+  Inflation: {
+    name: "Inflation",
+    subtitle: "Inflation calculator",
+    color: "#F44336",
+    current: {
+      min: 100000,
+      max: 10000000,
+      step: 10000,
+      label: "Current Cost",
+    },
+    inflation: {
+      min: 1,
+      max: 20,
+      step: 0.5,
+      label: "Inflation Rate (%)",
+    },
+    tenure: {
+      min: 1,
+      max: 30,
+      step: 1,
+      unit: "years",
+      label: "Time Period (Years)",
+    },
+    calculationMethod: "inflation",
+  },
 };
 
 export const getLoanConfig = (loanType) => {

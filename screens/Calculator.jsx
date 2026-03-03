@@ -6,6 +6,7 @@ import { Text, TextInput, useTheme } from "react-native-paper";
 import { getLoanConfig } from "../data/constants";
 import { calculateCAGR } from "../utils/cagr";
 import { calculateFlatRate } from "../utils/flatRate";
+import { calculateInflation, generateInflationSchedule } from "../utils/inflation";
 import { calculateReducingBalance } from "../utils/reducedBalance";
 import { calculateSIP } from "../utils/sip";
 import { calculateSIPStepUp } from "../utils/sipStepUp";
@@ -38,6 +39,8 @@ export default function Calculator() {
     withdrawal: withdrawalConfig,
     initial: initialConfig,
     final: finalConfig,
+    current: currentConfig,
+    inflation: inflationConfig,
   } = loanConfig;
   const { min: minAmount, max: maxAmount, step: amountStep } = amountConfig || { min: 500, max: 50000, step: 500 };
   const {
@@ -54,6 +57,8 @@ export default function Calculator() {
   const { min: minWithdrawal, max: maxWithdrawal, step: withdrawalStep } = withdrawalConfig || {};
   const { min: minInitial, max: maxInitial, step: initialStep } = initialConfig || {};
   const { min: minFinal, max: maxFinal, step: finalStep } = finalConfig || {};
+  const { min: minCurrent, max: maxCurrent, step: currentStep } = currentConfig || {};
+  const { min: minInflation, max: maxInflation, step: inflationStep } = inflationConfig || {};
 
   const [amount, setAmount] = useState(minAmount);
   const [text, setText] = useState(formatINR(minAmount));
@@ -71,6 +76,10 @@ export default function Calculator() {
   const [initialText, setInitialText] = useState(formatINR(minInitial ?? 10000));
   const [finalInvestment, setFinalInvestment] = useState(minFinal ?? 10000);
   const [finalText, setFinalText] = useState(formatINR(minFinal ?? 10000));
+  const [currentCost, setCurrentCost] = useState(minCurrent ?? 1000);
+  const [currentText, setCurrentText] = useState(formatINR(minCurrent ?? 1000));
+  const [inflationRate, setInflationRate] = useState(minInflation ?? 5);
+  const [inflationText, setInflationText] = useState((minInflation ?? 5).toString());
   const [amountError, setAmountError] = useState(false);
   const [interestError, setInterestError] = useState(false);
   const [tenureError, setTenureError] = useState(false);
@@ -78,6 +87,8 @@ export default function Calculator() {
   const [withdrawalError, setWithdrawalError] = useState(false);
   const [initialError, setInitialError] = useState(false);
   const [finalError, setFinalError] = useState(false);
+  const [currentError, setCurrentError] = useState(false);
+  const [inflationError, setInflationError] = useState(false);
 
   // Generate EMI Schedule Data
   const generateEMISchedule = (principal, annualRate, tenureMonths) => {
@@ -207,6 +218,7 @@ export default function Calculator() {
     return schedule;
   };
 
+  
   /** Slider → Input */
   const onSliderChange = (value) => {
     const rounded = Math.round(value / amountStep) * amountStep;
@@ -277,8 +289,20 @@ export default function Calculator() {
 
     const isSWP = loanConfig.calculationMethod === "swp";
     const isCAGR = loanConfig.calculationMethod === "cagr";
+    const isInflation = loanConfig.calculationMethod === "inflation";
 
-    if (isCAGR) {
+    if (isInflation) {
+      const inflationResult = calculateInflation(currentCost, inflationRate, tenure);
+
+      // Map inflation result to consistent structure
+      return {
+        emi: inflationResult.totalInflation, // Total depreciation amount
+        totalInterest: inflationResult.inflationPercentage, // Depreciation percentage
+        totalPayment: inflationResult.currentCost, // Current cost
+        finalValue: inflationResult.futureValue, // Future depreciated value
+        inflation: inflationResult.inflationPercentage, // Depreciation percentage
+      };
+    } else if (isCAGR) {
       const cagrResult = calculateCAGR(initialInvestment, finalInvestment, tenure);
 
       // Map CAGR result to consistent structure
@@ -335,6 +359,7 @@ export default function Calculator() {
   const { emi, totalInterest, totalPayment } = calculateEMI();
   const finalValue = calculateEMI().finalValue || 0;
   const cagr = calculateEMI().cagr || 0;
+  const inflation = calculateEMI().inflation || 0;
 
   const isSIP =
     loanConfig.calculationMethod === "sip" ||
@@ -342,6 +367,7 @@ export default function Calculator() {
 
   const isSWP = loanConfig.calculationMethod === "swp";
   const isCAGR = loanConfig.calculationMethod === "cagr";
+  const isInflation = loanConfig.calculationMethod === "inflation";
 
   const pieData = isCAGR ? [
     {
@@ -427,60 +453,87 @@ export default function Calculator() {
     },
   ];
 
-  const emiLabel = isCAGR ? `CAGR: ${cagr.toFixed(2)}%` : (isSIP ? "Future Value" : "Monthly EMI");
+  const emiLabel = isInflation ? `Inflation: ${inflation.toFixed(2)}%` : (isCAGR ? `CAGR: ${cagr.toFixed(2)}%` : (isSIP ? "Future Value" : "Monthly EMI"));
 
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: theme.colors.background }]}
       contentContainerStyle={styles.scrollContent}
     >
-      {/* Amount Input - Hide for CAGR calculator */}
-      {loanConfig.calculationMethod !== "cagr" && (
+      {/* Amount Input - Show for inflation calculator as current cost */}
+      {(loanConfig.calculationMethod !== "cagr" || loanConfig.calculationMethod === "inflation") && (
         <View style={styles.inputRow}>
           <View style={styles.inputLeft}>
-            <Text variant="titleMedium">{amountConfig.label}</Text>
+            <Text variant="titleMedium">
+              {loanConfig.calculationMethod === "inflation" ? "Current Cost" : (amountConfig?.label || "Amount")}
+            </Text>
           </View>
           <View style={styles.inputRight}>
             <TextInput
               mode="outlined"
-              value={text}
+              value={loanConfig.calculationMethod === "inflation" ? currentText : text}
               keyboardType="numeric"
-              onChangeText={onChangeText}
-              onBlur={onBlur}
+              onChangeText={loanConfig.calculationMethod === "inflation" ? (value) => {
+                setCurrentText(value);
+                const parsed = parseINR(value);
+                if (!isNaN(parsed) && parsed >= minCurrent && parsed <= maxCurrent) {
+                  setCurrentCost(parsed);
+                  setCurrentError(false);
+                } else {
+                  setCurrentError(true);
+                }
+              } : onChangeText}
+              onBlur={loanConfig.calculationMethod === "inflation" ? () => {
+                const parsed = parseINR(currentText);
+                if (!isNaN(parsed) && parsed >= minCurrent && parsed <= maxCurrent) {
+                  setCurrentCost(parsed);
+                  setCurrentText(formatINR(parsed));
+                  setCurrentError(false);
+                } else {
+                  setCurrentError(true);
+                }
+              } : onBlur}
               left={<TextInput.Affix text="₹" />}
-              style={[styles.input, amountError && styles.inputError]}
-              error={amountError}
+              style={[styles.input, (loanConfig.calculationMethod === "inflation" ? currentError : amountError) && styles.inputError]}
+              error={loanConfig.calculationMethod === "inflation" ? currentError : amountError}
             />
           </View>
         </View>
       )}
 
-      {/* Amount Slider - Hide for CAGR calculator */}
-      {loanConfig.calculationMethod !== "cagr" && (
+      {/* Amount Slider - Show for inflation calculator as current cost */}
+      {(loanConfig.calculationMethod !== "cagr" || loanConfig.calculationMethod === "inflation") && (
         <Slider
           style={styles.fullSlider}
-          minimumValue={minAmount}
-          maximumValue={maxAmount}
-          value={amount}
-          step={amountStep}
-          minimumTrackTintColor={amountError ? "#ccc" : tileColor}
+          minimumValue={loanConfig.calculationMethod === "inflation" ? minCurrent : minAmount}
+          maximumValue={loanConfig.calculationMethod === "inflation" ? maxCurrent : maxAmount}
+          value={loanConfig.calculationMethod === "inflation" ? currentCost : amount}
+          step={loanConfig.calculationMethod === "inflation" ? currentStep : amountStep}
+          minimumTrackTintColor={loanConfig.calculationMethod === "inflation" ? (currentError ? "#ccc" : tileColor) : (amountError ? "#ccc" : tileColor)}
           maximumTrackTintColor="#ccc"
-          thumbTintColor={amountError ? "#ccc" : tileColor}
+          thumbTintColor={loanConfig.calculationMethod === "inflation" ? (currentError ? "#ccc" : tileColor) : (amountError ? "#ccc" : tileColor)}
           onValueChange={(value) => {
-            const rounded = Math.round(value / amountStep) * amountStep;
-            setAmount(rounded);
-            setText(formatINR(rounded));
-            setAmountError(false);
+            if (loanConfig.calculationMethod === "inflation") {
+              const rounded = Math.round(value / currentStep) * currentStep;
+              setCurrentCost(rounded);
+              setCurrentText(formatINR(rounded));
+              setCurrentError(false);
+            } else {
+              const rounded = Math.round(value / amountStep) * amountStep;
+              setAmount(rounded);
+              setText(formatINR(rounded));
+              setAmountError(false);
+            }
           }}
         />
       )}
 
-      {/* Interest Rate Input - Hide for CAGR calculator */}
-      {loanConfig.calculationMethod !== "cagr" && (
+      {/* Interest Rate Input - Hide for CAGR and inflation calculators */}
+      {loanConfig.calculationMethod !== "cagr" && loanConfig.calculationMethod !== "inflation" && (
         <>
           <View style={styles.inputRow}>
             <View style={styles.inputLeft}>
-              <Text variant="titleMedium">{interestConfig.label}</Text>
+              <Text variant="titleMedium">{interestConfig?.label || "Interest Rate"}</Text>
             </View>
             <View style={styles.inputRight}>
               <TextInput
@@ -564,7 +617,7 @@ export default function Calculator() {
 
       <View style={styles.inputRow}>
         <View style={styles.inputLeft}>
-          <Text variant="titleMedium">{tenureConfig.label}</Text>
+          <Text variant="titleMedium">{tenureConfig?.label || "Time Period"}</Text>
         </View>
         <View style={styles.inputRight}>
           <TextInput
@@ -619,12 +672,97 @@ export default function Calculator() {
         }}
       />
 
+      {/* Inflation Rate Input - Only show for inflation calculator */}
+      {loanConfig.calculationMethod === "inflation" && inflationConfig && (
+        <>
+          <View style={styles.inputRow}>
+            <View style={styles.inputLeft}>
+              <Text variant="titleMedium">{inflationConfig?.label || "Inflation Rate"}</Text>
+            </View>
+            <View style={styles.inputRight}>
+              <TextInput
+                mode="outlined"
+                value={inflationText}
+                keyboardType="numeric"
+                onChangeText={(value) => {
+                  setInflationText(value);
+
+                  if (value === "") {
+                    setInflationError(false);
+                    setInflationRate(0);
+                    return;
+                  }
+
+                  const numeric = parseFloat(value);
+
+                  if (!isNaN(numeric)) {
+                    if (numeric < (minInflation ?? 1)) {
+                      setInflationError(true);
+                      setInflationRate(numeric);
+                    } else {
+                      setInflationError(false);
+                      if (numeric <= (maxInflation ?? 20)) {
+                        setInflationRate(numeric);
+                        setInflationText(numeric.toString());
+                      }
+                    }
+                  }
+                }}
+                onBlur={() => {
+                  if (inflationText === "") {
+                    setInflationText((minInflation ?? 5).toString());
+                    setInflationRate(minInflation ?? 5);
+                    setInflationError(false);
+                    return;
+                  }
+
+                  let val = parseFloat(inflationText);
+
+                  if (isNaN(val) || val < (minInflation ?? 1)) {
+                    setInflationText((minInflation ?? 5).toString());
+                    setInflationRate(minInflation ?? 5);
+                    setInflationError(false);
+                  } else if (val > (maxInflation ?? 20)) {
+                    setInflationText((maxInflation ?? 20).toString());
+                    setInflationRate(maxInflation ?? 20);
+                    setInflationError(false);
+                  } else {
+                    setInflationRate(val);
+                    setInflationText(val.toString());
+                    setInflationError(false);
+                  }
+                }}
+                style={[styles.input, inflationError && styles.inputError]}
+                error={inflationError}
+              />
+            </View>
+          </View>
+
+          <Slider
+            style={styles.fullSlider}
+            minimumValue={minInflation ?? 1}
+            maximumValue={maxInflation ?? 20}
+            value={inflationRate}
+            step={inflationStep ?? 0.5}
+            minimumTrackTintColor={inflationError ? "#ccc" : tileColor}
+            maximumTrackTintColor="#ccc"
+            thumbTintColor={inflationError ? "#ccc" : tileColor}
+            onValueChange={(value) => {
+              const rounded = Math.round(value / (inflationStep ?? 0.5)) * (inflationStep ?? 0.5);
+              setInflationRate(rounded);
+              setInflationText(rounded.toString());
+              setInflationError(false);
+            }}
+          />
+        </>
+      )}
+
       {/* Initial Investment Input - Only show for CAGR calculator */}
       {loanConfig.calculationMethod === "cagr" && initialConfig && (
         <>
           <View style={styles.inputRow}>
             <View style={styles.inputLeft}>
-              <Text variant="titleMedium">{initialConfig.label}</Text>
+              <Text variant="titleMedium">{initialConfig?.label || "Initial Investment"}</Text>
             </View>
             <View style={styles.inputRight}>
               <TextInput
@@ -710,7 +848,7 @@ export default function Calculator() {
         <>
           <View style={styles.inputRow}>
             <View style={styles.inputLeft}>
-              <Text variant="titleMedium">{finalConfig.label}</Text>
+              <Text variant="titleMedium">{finalConfig?.label || "Final Value"}</Text>
             </View>
             <View style={styles.inputRight}>
               <TextInput
@@ -796,7 +934,7 @@ export default function Calculator() {
         <>
           <View style={styles.inputRow}>
             <View style={styles.inputLeft}>
-              <Text variant="titleMedium">{withdrawalConfig.label}</Text>
+              <Text variant="titleMedium">{withdrawalConfig?.label || "Monthly Withdrawal"}</Text>
             </View>
             <View style={styles.inputRight}>
               <TextInput
@@ -941,6 +1079,18 @@ export default function Calculator() {
         </>
       )}
 
+      {/* Inflation Display - Show above donut chart for inflation calculator */}
+      {isInflation && (
+        <View style={styles.cagrDisplay}>
+          <Text variant="headlineMedium" style={{ color: theme.colors.onSurfaceVariant, textAlign: 'center' }}>
+            Future Value is{" "}
+            <Text variant="headlineMedium" style={{ color: '#F44336', fontWeight: 'bold' }}>
+              ₹{formatINR(Math.round(finalValue))}
+            </Text>
+          </Text>
+        </View>
+      )}
+
       {/* CAGR Display - Show above donut chart for CAGR calculator */}
       {isCAGR && (
         <View style={styles.cagrDisplay}>
@@ -953,8 +1103,8 @@ export default function Calculator() {
         </View>
       )}
 
-      {/* Donut Chart - Hide for CAGR calculator */}
-      {!isCAGR && (
+      {/* Donut Chart - Hide for CAGR and inflation calculators */}
+      {!isCAGR && !isInflation && (
         <ChartWidget
           chartType="donut"
           data={pieData}
@@ -975,7 +1125,13 @@ export default function Calculator() {
       {/* EMI Schedule Table - Show for all calculation types for debugging */}
       <DataTableComponent
         data={
-          isCAGR
+          isInflation
+            ? generateInflationSchedule(
+                currentCost,
+                inflationRate,
+                tenure
+              )
+            : isCAGR
             ? generateCAGRSchedule(
                 initialInvestment,
                 finalInvestment,
@@ -1003,7 +1159,36 @@ export default function Calculator() {
         }
         formatINR={formatINR}
         columns={
-          isCAGR
+          isInflation
+            ? [
+                {
+                  key: "month",
+                  title: "Month",
+                  dataIndex: "month",
+                  width: 80,
+                },
+                {
+                  key: "year",
+                  title: "Year",
+                  dataIndex: "year",
+                  width: 60,
+                },
+                {
+                  key: "startValue",
+                  title: "Start Value",
+                  dataIndex: "startValue",
+                  render: (value) => `₹${formatINR(value)}`,
+                  width: 100,
+                },
+                {
+                  key: "endValue",
+                  title: "Depreciation",
+                  dataIndex: "endValue",
+                  render: (value) => `₹${formatINR(value)}`,
+                  width: 120,
+                },
+              ]
+            : isCAGR
             ? [
                 {
                   key: "month",
@@ -1151,7 +1336,13 @@ export default function Calculator() {
               ]
         }
         pagination={
-          isCAGR
+          isInflation
+            ? generateInflationSchedule(
+                currentCost,
+                inflationRate,
+                tenure,
+              ).length > 12
+            : isCAGR
             ? generateCAGRSchedule(
                 initialInvestment,
                 finalInvestment,
@@ -1180,7 +1371,7 @@ export default function Calculator() {
         numberOfItemsPerPage={12}
         searchable={false}
         searchPlaceholder={
-          isCAGR ? "Search CAGR schedule..." : (isSWP ? "Search SWP schedule..." : (isSIP ? "Search SIP schedule..." : "Search EMI schedule..."))
+          isInflation ? "Search inflation schedule..." : (isCAGR ? "Search CAGR schedule..." : (isSWP ? "Search SWP schedule..." : (isSIP ? "Search SIP schedule..." : "Search EMI schedule...")))
         }
         horizontalScroll={true}
         cellTextStyle={{ fontSize: 12 }}

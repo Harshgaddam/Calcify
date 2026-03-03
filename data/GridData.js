@@ -35,6 +35,12 @@ export const GRID_DATA = [
     subtitle: "Compound Annual Growth Rate calculator",
     color: "#FF5722",
   },
+  {
+    id: "10",
+    title: "Inflation",
+    subtitle: "Inflation calculator",
+    color: "#F44336",
+  },
   // {
   //   id: "5",
   //   title: "Compare",
