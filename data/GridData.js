@@ -29,6 +29,12 @@ export const GRID_DATA = [
     subtitle: "Systematic Withdrawal Plan calculator",
     color: "#9C27B0",
   },
+  {
+    id: "9",
+    title: "CAGR",
+    subtitle: "Compound Annual Growth Rate calculator",
+    color: "#FF5722",
+  },
   // {
   //   id: "5",
   //   title: "Compare",

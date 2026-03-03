@@ -136,6 +136,31 @@ export const LOAN_CONSTANTS = {
     },
     calculationMethod: "swp",
   },
+  CAGR: {
+    name: "CAGR",
+    subtitle: "Compound Annual Growth Rate calculator",
+    color: "#FF5722",
+    initial: {
+      min: 10000,
+      max: 10000000,
+      step: 10000,
+      label: "Initial Investment",
+    },
+    final: {
+      min: 10000,
+      max: 50000000,
+      step: 10000,
+      label: "Final Value",
+    },
+    tenure: {
+      min: 1,
+      max: 30,
+      step: 1,
+      unit: "years",
+      label: "Duration (Years)",
+    },
+    calculationMethod: "cagr",
+  },
 };
 
 export const getLoanConfig = (loanType) => {

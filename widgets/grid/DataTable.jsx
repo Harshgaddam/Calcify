@@ -11,6 +11,7 @@ const DataTableComponent = ({
   style = {},
   cellTextStyle = {},
   headerTextStyle = {},
+  formatINR = (num) => num?.toLocaleString("en-IN") || "0",
 }) => {
   const theme = useTheme();
   const [page, setPage] = React.useState(0);
