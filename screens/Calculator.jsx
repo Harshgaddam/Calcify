@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { Text, TextInput, useTheme } from "react-native-paper";
 import { getLoanConfig } from "../data/constants";
 import { calculateCAGR } from "../utils/cagr";
+import { formatINR, parseINR } from "../utils/common";
 import { calculateFlatRate } from "../utils/flatRate";
 import { calculateInflation, generateInflationSchedule } from "../utils/inflation";
 import { calculateReducingBalance } from "../utils/reducedBalance";
@@ -14,15 +15,6 @@ import { calculateSWP } from "../utils/swp";
 import LoanPrepaymentCalculator from "../widgets/calculator/LoanPrepaymentCalculator";
 import ChartWidget from "../widgets/chart/ChartWidget";
 import DataTableComponent from "../widgets/grid/DataTable";
-
-const formatINR = (num) => {
-  if (num == null || isNaN(num)) {
-    return "0";
-  }
-  return Number(num).toLocaleString("en-IN");
-};
-
-const parseINR = (text) => Number(text.replace(/,/g, ""));
 
 export default function Calculator() {
   const theme = useTheme();

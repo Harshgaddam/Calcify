@@ -1,13 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import { PieChart } from "react-native-gifted-charts";
 import { useTheme } from "react-native-paper";
-
-const formatINR = (num) => {
-  if (num == null || isNaN(num)) {
-    return "0";
-  }
-  return Number(num).toLocaleString("en-IN");
-};
+import { formatINR } from "../../utils/common";
 
 const ChartWidget = ({
   chartType = "donut",
@@ -47,6 +41,7 @@ const ChartWidget = ({
       </Text>
     </View>
   );
+
 
   return (
     <View style={styles.chartContainer}>
@@ -98,7 +93,7 @@ const ChartWidget = ({
         radius={radius}
         innerRadius={innerRadius}
         innerCircleColor={theme.dark ? theme.colors.background : '#f5f5f5'}
-        centerLabelComponent={() => {
+        centerLabelComponent={centerLabel && centerValue ? defaultCenterLabelComponent : () => {
           const total = legendItems?.reduce((sum, item) => sum + item.value, 0) || 0;
           
           return (

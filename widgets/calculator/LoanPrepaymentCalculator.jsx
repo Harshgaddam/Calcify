@@ -3,17 +3,9 @@ import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { RadioButton, TextInput, useTheme } from 'react-native-paper';
 import { Dropdown } from 'react-native-paper-dropdown';
+import { formatINR, parseINR } from '../../utils/common';
 import { calculateLoanPrepayment } from '../../utils/loanPrepayment';
 import DataTableComponent from '../grid/DataTable';
-
-const formatINR = (num) => {
-  if (num == null || isNaN(num)) {
-    return "0";
-  }
-  return Number(num).toLocaleString("en-IN");
-};
-
-const parseINR = (text) => Number(text.replace(/,/g, ""));
 
 const LoanPrepaymentCalculator = ({ tileColor }) => {
   const theme = useTheme();
