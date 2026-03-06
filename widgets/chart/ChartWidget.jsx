@@ -2,7 +2,12 @@ import { StyleSheet, Text, View } from "react-native";
 import { PieChart } from "react-native-gifted-charts";
 import { useTheme } from "react-native-paper";
 
-const formatINR = (num) => num.toLocaleString("en-IN");
+const formatINR = (num) => {
+  if (num == null || isNaN(num)) {
+    return "0";
+  }
+  return Number(num).toLocaleString("en-IN");
+};
 
 const ChartWidget = ({
   chartType = "donut",

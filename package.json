@@ -17,10 +17,12 @@
     "expo-updates": "~29.0.16",
     "react": "19.1.0",
     "react-native": "0.81.5",
+    "react-native-element-dropdown": "^2.12.4",
     "react-native-gesture-handler": "~2.28.0",
     "react-native-gifted-charts": "^1.4.74",
     "react-native-linear-gradient": "^2.8.3",
     "react-native-paper": "^5.15.0",
+    "react-native-paper-dropdown": "^2.3.1",
     "react-native-safe-area-context": "~5.6.0",
     "react-native-screens": "~4.16.0"
   },

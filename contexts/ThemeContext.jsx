@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { MD3DarkTheme, MD3LightTheme } from "react-native-paper";
 
 const ThemeContext = createContext();
@@ -18,15 +18,15 @@ export const ThemeProvider = ({ children }) => {
     return isDarkMode ? MD3DarkTheme : MD3LightTheme;
   }, [isDarkMode]);
 
-  const toggleTheme = () => {
+  const toggleTheme = useCallback(() => {
     setIsDarkMode((prev) => !prev);
-  };
+  }, []);
 
-  const value = {
+  const value = useMemo(() => ({
     isDarkMode,
     toggleTheme,
     theme,
-  };
+  }), [isDarkMode, toggleTheme, theme]);
 
   return (
     <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>

@@ -186,6 +186,37 @@ export const LOAN_CONSTANTS = {
     },
     calculationMethod: "inflation",
   },
+  "Loan Prepayment": {
+    name: "Loan Prepayment",
+    subtitle: "Calculate savings with loan prepayments",
+    color: "#2196F3",
+    amount: {
+      min: 500000,
+      max: 10000000,
+      step: 100000,
+      label: "Outstanding Principal",
+    },
+    interest: {
+      min: 5,
+      max: 15,
+      step: 0.5,
+      label: "Rate of Interest (%)",
+    },
+    tenure: {
+      min: 12,
+      max: 360,
+      step: 1,
+      unit: "months",
+      label: "Remaining Tenure (Months)",
+    },
+    prepayment: {
+      min: 0,
+      max: 1000000,
+      step: 10000,
+      label: "Prepayment Amount",
+    },
+    calculationMethod: "prepayment",
+  },
 };
 
 export const getLoanConfig = (loanType) => {

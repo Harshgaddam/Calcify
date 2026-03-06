@@ -11,6 +11,7 @@ import { calculateReducingBalance } from "../utils/reducedBalance";
 import { calculateSIP } from "../utils/sip";
 import { calculateSIPStepUp } from "../utils/sipStepUp";
 import { calculateSWP } from "../utils/swp";
+import LoanPrepaymentCalculator from "../widgets/calculator/LoanPrepaymentCalculator";
 import ChartWidget from "../widgets/chart/ChartWidget";
 import DataTableComponent from "../widgets/grid/DataTable";
 
@@ -454,6 +455,11 @@ export default function Calculator() {
   ];
 
   const emiLabel = isInflation ? `Inflation: ${inflation.toFixed(2)}%` : (isCAGR ? `CAGR: ${cagr.toFixed(2)}%` : (isSIP ? "Future Value" : "Monthly EMI"));
+
+  // Check if this is a loan prepayment calculator
+  if (loanConfig.calculationMethod === "prepayment") {
+    return <LoanPrepaymentCalculator tileColor={tileColor} />;
+  }
 
   return (
     <ScrollView

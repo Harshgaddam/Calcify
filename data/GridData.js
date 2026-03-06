@@ -9,7 +9,7 @@ export const GRID_DATA = [
     id: "4",
     title: "Flat",
     subtitle: "Interest calculated on full principal amount",
-    color: "#FF9800",
+    color: "#ff9900",
   },
   {
     id: "6",
@@ -33,7 +33,7 @@ export const GRID_DATA = [
     id: "9",
     title: "CAGR",
     subtitle: "Compound Annual Growth Rate calculator",
-    color: "#FF5722",
+    color: "#fc7303",
   },
   {
     id: "10",
@@ -41,10 +41,10 @@ export const GRID_DATA = [
     subtitle: "Inflation calculator",
     color: "#F44336",
   },
-  // {
-  //   id: "5",
-  //   title: "Compare",
-  //   subtitle: "Compare all interest rate options",
-  //   color: "#9C27B0",
-  // }
+  {
+    id: "11",
+    title: "Loan Prepayment",
+    subtitle: "Calculate savings with loan prepayments",
+    color: "#88a84d",
+  }
 ];
