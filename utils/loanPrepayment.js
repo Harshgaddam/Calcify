@@ -22,10 +22,16 @@ const calculateCharges = (amount, charge, mode) => {
 };
 
 const shouldPrepay = (type, month) => {
-  if (type === "monthly") return month > 1;
-  if (type === "quarterly") return month > 1 && month % 3 === 1;
-  if (type === "yearly") return month > 1 && month % 12 === 1;
+  if (type === "monthly") return month >= 1; // Every month starting from month 1
+  if (type === "quarterly") return month >= 1 && (month - 1) % 3 === 0; // Months 1, 4, 7, 10...
+  if (type === "yearly") return month >= 1 && (month - 1) % 12 === 0; // Months 1, 13, 25, 37...
   return false;
+};
+
+const calculateEffectiveReduction = (prepayment, penalty, penaltyMode) => {
+  if (!penalty) return prepayment;
+  const penaltyAmount = calculateCharges(prepayment, penalty, penaltyMode);
+  return prepayment - penaltyAmount; // Net reduction after penalty
 };
 
 // ---------------------- Main Calculator ----------------------
@@ -42,14 +48,16 @@ export const calculateLoanPrepayment = (
   refinanceChargeMode = "amount"
 ) => {
   const monthlyRate = annualRate / 12 / 100;
+  const resolvedPrepayment = resolveAmount(prepaymentAmount, principal);
 
-  const emi = calculateEMI(principal, monthlyRate, tenureMonths);
-
-  const originalTotalPayment = emi * tenureMonths;
+  // Calculate original EMI and values for comparison
+  const originalEmi = calculateEMI(principal, monthlyRate, tenureMonths);
+  const originalTotalPayment = originalEmi * tenureMonths;
   const originalTotalInterest = originalTotalPayment - principal;
 
   let balance = principal;
   let month = 0;
+  let emi = originalEmi; // Keep EMI constant, reduce tenure instead
 
   let cumulativeInterest = 0;
   let cumulativePrincipal = 0;
@@ -57,63 +65,86 @@ export const calculateLoanPrepayment = (
   let totalPenalty = 0;
   let totalRefinance = 0;
 
-  const resolvedPrepayment = resolveAmount(prepaymentAmount, principal);
-
-  // Lumpsum immediately
-  if (prepaymentType === "lumpsum" && resolvedPrepayment > 0) {
-    balance -= resolvedPrepayment;
-    totalPrepayment += resolvedPrepayment;
-
-    totalPenalty += calculateCharges(
-      resolvedPrepayment,
-      prepaymentPenalty,
-      prepaymentPenaltyMode
-    );
-
-    totalRefinance += calculateCharges(
-      resolvedPrepayment,
-      refinanceCharge,
-      refinanceChargeMode
-    );
-  }
-
   const schedule = [];
 
   while (balance > 0 && month < tenureMonths) {
     month++;
 
     const interest = balance * monthlyRate;
-    let principalPayment = Math.min(emi - interest, balance);
+    let principalPayment = emi - interest;
+    
+    // Handle final payment - if principalPayment exceeds balance, adjust it
+    if (principalPayment > balance) {
+      principalPayment = balance;
+    }
 
     let monthlyPrepayment = 0;
     let monthlyPenalty = 0;
     let monthlyRefinance = 0;
 
-    if (prepaymentType !== "lumpsum" && shouldPrepay(prepaymentType, month)) {
-      monthlyPrepayment = Math.min(resolvedPrepayment, balance);
-
-      monthlyPenalty = calculateCharges(
-        monthlyPrepayment,
+    // Handle lumpsum prepayment during first month
+    if (prepaymentType === "lumpsum" && resolvedPrepayment > 0 && month === 1) {
+      const penaltyAmount = calculateCharges(
+        resolvedPrepayment,
         prepaymentPenalty,
         prepaymentPenaltyMode
       );
-
-      monthlyRefinance = calculateCharges(
-        monthlyPrepayment,
+      
+      const refinanceAmount = calculateCharges(
+        resolvedPrepayment,
         refinanceCharge,
         refinanceChargeMode
       );
-
-      balance -= monthlyPrepayment;
-
-      totalPrepayment += monthlyPrepayment;
-      totalPenalty += monthlyPenalty;
-      totalRefinance += monthlyRefinance;
-
-      principalPayment += monthlyPrepayment;
+      
+      monthlyPrepayment = resolvedPrepayment;
+      monthlyPenalty = penaltyAmount;
+      monthlyRefinance = refinanceAmount;
+      
+      totalPrepayment += resolvedPrepayment;
+      totalPenalty += penaltyAmount;
+      totalRefinance += refinanceAmount;
     }
 
+    // Handle periodic prepayments
+    if (prepaymentType !== "lumpsum" && shouldPrepay(prepaymentType, month)) {
+      // Only prepay if there's enough balance after regular EMI payment
+      const availableBalance = balance - principalPayment;
+      if (availableBalance > 0) {
+        monthlyPrepayment = Math.min(resolvedPrepayment, availableBalance);
+
+        if (monthlyPrepayment > 0) {
+          monthlyPenalty = calculateCharges(
+            monthlyPrepayment,
+            prepaymentPenalty,
+            prepaymentPenaltyMode
+          );
+
+          monthlyRefinance = calculateCharges(
+            monthlyPrepayment,
+            refinanceCharge,
+            refinanceChargeMode
+          );
+
+          totalPrepayment += monthlyPrepayment;
+          totalPenalty += monthlyPenalty;
+          totalRefinance += monthlyRefinance;
+          
+          // When there are penalties, the effective reduction is less
+          // This means the loan takes longer to pay off
+        }
+      }
+    }
+
+    // Apply regular EMI payment to balance
     balance -= principalPayment;
+    
+    // Apply prepayment to balance (reduced by penalty if any)
+    if (monthlyPrepayment > 0) {
+      const effectiveReduction = monthlyPrepayment - monthlyPenalty - monthlyRefinance;
+      balance -= effectiveReduction;
+    }
+    
+    // Charges are paid separately and increase total cost but don't affect balance
 
     cumulativeInterest += interest;
     cumulativePrincipal += principalPayment;

@@ -485,8 +485,14 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
                 status={prepaymentPenaltyMode === 'amount' ? 'checked' : 'unchecked'}
                 onPress={() => {
                   setPrepaymentPenaltyMode('amount');
-                  setPrepaymentPenaltyText(formatINR(0));
-                  setPrepaymentPenalty(0);
+                  // Convert current percent value to amount if switching from percent
+                  if (prepaymentPenaltyMode === 'percent' && prepaymentPenalty > 0) {
+                    const convertedAmount = Math.round((prepaymentPenalty / 100) * principal);
+                    setPrepaymentPenaltyText(formatINR(convertedAmount));
+                    setPrepaymentPenalty(convertedAmount);
+                  } else {
+                    setPrepaymentPenaltyText(formatINR(prepaymentPenalty));
+                  }
                   setPrepaymentPenaltyError(false);
                 }}
               />
@@ -498,8 +504,14 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
                 status={prepaymentPenaltyMode === 'percent' ? 'checked' : 'unchecked'}
                 onPress={() => {
                   setPrepaymentPenaltyMode('percent');
-                  setPrepaymentPenaltyText("0");
-                  setPrepaymentPenalty(0);
+                  // Convert current amount value to percent if switching from amount
+                  if (prepaymentPenaltyMode === 'amount' && prepaymentPenalty > 0) {
+                    const convertedPercent = Math.round((prepaymentPenalty / principal) * 100 * 100) / 100; // Round to 2 decimal places
+                    setPrepaymentPenaltyText(convertedPercent.toString());
+                    setPrepaymentPenalty(convertedPercent);
+                  } else {
+                    setPrepaymentPenaltyText(prepaymentPenalty.toString());
+                  }
                   setPrepaymentPenaltyError(false);
                 }}
               />
@@ -532,8 +544,14 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
                 status={refinanceChargeMode === 'amount' ? 'checked' : 'unchecked'}
                 onPress={() => {
                   setRefinanceChargeMode('amount');
-                  setRefinanceChargeText(formatINR(0));
-                  setRefinanceCharge(0);
+                  // Convert current percent value to amount if switching from percent
+                  if (refinanceChargeMode === 'percent' && refinanceCharge > 0) {
+                    const convertedAmount = Math.round((refinanceCharge / 100) * principal);
+                    setRefinanceChargeText(formatINR(convertedAmount));
+                    setRefinanceCharge(convertedAmount);
+                  } else {
+                    setRefinanceChargeText(formatINR(refinanceCharge));
+                  }
                   setRefinanceChargeError(false);
                 }}
               />
@@ -545,8 +563,14 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
                 status={refinanceChargeMode === 'percent' ? 'checked' : 'unchecked'}
                 onPress={() => {
                   setRefinanceChargeMode('percent');
-                  setRefinanceChargeText("1");
-                  setRefinanceCharge(1);
+                  // Convert current amount value to percent if switching from amount
+                  if (refinanceChargeMode === 'amount' && refinanceCharge > 0) {
+                    const convertedPercent = Math.round((refinanceCharge / principal) * 100 * 100) / 100; // Round to 2 decimal places
+                    setRefinanceChargeText(convertedPercent.toString());
+                    setRefinanceCharge(convertedPercent);
+                  } else {
+                    setRefinanceChargeText(refinanceCharge.toString());
+                  }
                   setRefinanceChargeError(false);
                 }}
               />
