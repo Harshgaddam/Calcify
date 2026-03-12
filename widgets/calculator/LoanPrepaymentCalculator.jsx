@@ -13,10 +13,10 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
   // Form states
   const [principal, setPrincipal] = useState(500000);
   const [principalText, setPrincipalText] = useState(formatINR(500000));
-  const [interestRate, setInterestRate] = useState(8.5);
-  const [interestText, setInterestText] = useState("8.5");
-  const [tenure, setTenure] = useState(60);
-  const [tenureText, setTenureText] = useState("60");
+  const [interestRate, setInterestRate] = useState(5);
+  const [interestText, setInterestText] = useState("5");
+  const [tenure, setTenure] = useState(12);
+  const [tenureText, setTenureText] = useState("12");
   const [prepaymentAmount, setPrepaymentAmount] = useState(0);
   const [prepaymentText, setPrepaymentText] = useState("0");
   const [prepaymentType, setPrepaymentType] = useState('lumpsum');

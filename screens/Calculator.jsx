@@ -144,6 +144,45 @@ export default function Calculator() {
     return returns;
   };
 
+  // Generate SIP Step Up Schedule Data
+  const generateSIPStepUpSchedule = (baseAmount, annualRate, tenureMonths, stepUpRate) => {
+    const monthlyRate = annualRate / 12 / 100;
+    const annualStepUp = stepUpRate / 100;
+    const returns = [];
+    let totalInvested = 0;
+
+    for (let month = 1; month <= tenureMonths; month++) {
+      const yearIndex = Math.floor((month - 1) / 12);
+      // Apply step-up percentage for each completed year
+      const monthlyInvestment = baseAmount * Math.pow(1 + annualStepUp, yearIndex);
+      
+      totalInvested += monthlyInvestment;
+
+      // Calculate future value of all investments made so far
+      let futureValue = 0;
+      for (let i = 0; i < month; i++) {
+        const monthsInvested = month - i;
+        const investmentYearIndex = Math.floor(i / 12);
+        const investmentAmount = baseAmount * Math.pow(1 + annualStepUp, investmentYearIndex);
+        futureValue += investmentAmount * Math.pow(1 + monthlyRate, monthsInvested);
+      }
+
+      const totalReturns = futureValue - totalInvested;
+
+      returns.push({
+        key: month.toString(),
+        month: `Month ${month}`,
+        invested: Math.round(totalInvested),
+        returns: Math.round(totalReturns),
+        totalValue: Math.round(futureValue),
+        returnPercentage:
+          ((totalReturns / totalInvested) * 100).toFixed(2) + "%",
+      });
+    }
+
+    return returns;
+  };
+
   // Generate SWP Schedule Data
   const generateSWPSchedule = (totalInvestment, monthlyWithdrawal, annualRate, tenureMonths) => {
     const monthlyRate = Math.pow(1 + annualRate / 100, 1 / 12) - 1;
@@ -458,6 +497,92 @@ export default function Calculator() {
       style={[styles.container, { backgroundColor: theme.colors.background }]}
       contentContainerStyle={styles.scrollContent}
     >
+      {/* Initial Investment Input - Only show for CAGR calculator */}
+      {loanConfig.calculationMethod === "cagr" && initialConfig && (
+        <>
+          <View style={styles.inputRow}>
+            <View style={styles.inputLeft}>
+              <Text variant="titleMedium">{initialConfig?.label || "Initial Investment"}</Text>
+            </View>
+            <View style={styles.inputRight}>
+              <TextInput
+                mode="outlined"
+                value={initialText}
+                keyboardType="numeric"
+                onChangeText={(value) => {
+                  setInitialText(value);
+
+                  if (value === "") {
+                    setInitialError(false);
+                    setInitialInvestment(0);
+                    return;
+                  }
+
+                  const numeric = parseINR(value);
+
+                  if (!isNaN(numeric)) {
+                    if (numeric < (minInitial ?? 10000)) {
+                      setInitialError(true);
+                      setInitialInvestment(numeric);
+                    } else {
+                      setInitialError(false);
+                      if (numeric <= (maxInitial ?? 10000000)) {
+                        setInitialInvestment(numeric);
+                        setInitialText(formatINR(numeric));
+                      }
+                    }
+                  }
+                }}
+                onBlur={() => {
+                  if (initialText === "") {
+                    setInitialText(formatINR(minInitial ?? 10000));
+                    setInitialInvestment(minInitial ?? 10000);
+                    setInitialError(false);
+                    return;
+                  }
+
+                  let val = parseINR(initialText);
+
+                  if (isNaN(val) || val < (minInitial ?? 10000)) {
+                    setInitialText(formatINR(minInitial ?? 10000));
+                    setInitialInvestment(minInitial ?? 10000);
+                    setInitialError(false);
+                  } else if (val > (maxInitial ?? 10000000)) {
+                    setInitialText(formatINR(maxInitial ?? 10000000));
+                    setInitialInvestment(maxInitial ?? 10000000);
+                    setInitialError(false);
+                  } else {
+                    setInitialInvestment(val);
+                    setInitialText(formatINR(val));
+                    setInitialError(false);
+                  }
+                }}
+                left={<TextInput.Affix text="₹" />}
+                style={[styles.input, initialError && styles.inputError]}
+                error={initialError}
+              />
+            </View>
+          </View>
+
+          <Slider
+            style={styles.fullSlider}
+            minimumValue={minInitial ?? 10000}
+            maximumValue={maxInitial ?? 10000000}
+            value={initialInvestment}
+            step={initialStep ?? 10000}
+            minimumTrackTintColor={initialError ? "#ccc" : tileColor}
+            maximumTrackTintColor="#ccc"
+            thumbTintColor={initialError ? "#ccc" : tileColor}
+            onValueChange={(value) => {
+              const rounded = Math.round(value / (initialStep ?? 10000)) * (initialStep ?? 10000);
+              setInitialInvestment(rounded);
+              setInitialText(formatINR(rounded));
+              setInitialError(false);
+            }}
+          />
+        </>
+      )}
+
       {/* Amount Input - Show for inflation calculator as current cost */}
       {(loanConfig.calculationMethod !== "cagr" || loanConfig.calculationMethod === "inflation") && (
         <View style={styles.inputRow}>
@@ -613,62 +738,67 @@ export default function Calculator() {
         </>
       )}
 
-      <View style={styles.inputRow}>
-        <View style={styles.inputLeft}>
-          <Text variant="titleMedium">{tenureConfig?.label || "Time Period"}</Text>
-        </View>
-        <View style={styles.inputRight}>
-          <TextInput
-            mode="outlined"
-            value={tenureText}
-            keyboardType="numeric"
-            onChangeText={(value) => {
-              setTenureText(value);
-              if (value === "") {
-                setTenureError(false);
-                setTenure(0);
-                return;
-              }
-              const num = parseFloat(value);
-              if (!isNaN(num)) {
-                const roundedNum =
-                  tenureUnit === "years" ? Math.round(num) : Math.round(num); // Whole years for Reduced
-                if (roundedNum < minTenure) {
-                  setTenureError(true);
-                  setTenure(roundedNum);
-                } else {
-                  setTenureError(false);
-                  if (roundedNum <= maxTenure) {
-                    setTenure(roundedNum);
+      {/* Tenure Input - Hide for CAGR calculator, show for others */}
+      {loanConfig.calculationMethod !== "cagr" && (
+        <>
+          <View style={styles.inputRow}>
+            <View style={styles.inputLeft}>
+              <Text variant="titleMedium">{tenureConfig?.label || "Time Period"}</Text>
+            </View>
+            <View style={styles.inputRight}>
+              <TextInput
+                mode="outlined"
+                value={tenureText}
+                keyboardType="numeric"
+                onChangeText={(value) => {
+                  setTenureText(value);
+                  if (value === "") {
+                    setTenureError(false);
+                    setTenure(0);
+                    return;
                   }
+                  const num = parseFloat(value);
+                  if (!isNaN(num)) {
+                    const roundedNum =
+                      tenureUnit === "years" ? Math.round(num) : Math.round(num); // Whole years for Reduced
+                    if (roundedNum < minTenure) {
+                      setTenureError(true);
+                      setTenure(roundedNum);
+                    } else {
+                      setTenureError(false);
+                      if (roundedNum <= maxTenure) {
+                        setTenure(roundedNum);
+                      }
+                    }
+                  }
+                }}
+                style={[styles.input, tenureError && styles.inputError]}
+                error={tenureError}
+                right={
+                  <TextInput.Affix text={tenureUnit === "months" ? "M" : "Y"} />
                 }
-              }
-            }}
-            style={[styles.input, tenureError && styles.inputError]}
-            error={tenureError}
-            right={
-              <TextInput.Affix text={tenureUnit === "months" ? "M" : "Y"} />
-            }
-          />
-        </View>
-      </View>
+              />
+            </View>
+          </View>
 
-      <Slider
-        style={styles.fullSlider}
-        minimumValue={minTenure}
-        maximumValue={maxTenure}
-        value={tenure}
-        step={tenureStep}
-        minimumTrackTintColor={tenureError ? "#ccc" : tileColor}
-        maximumTrackTintColor="#ccc"
-        thumbTintColor={tenureError ? "#ccc" : tileColor}
-        onValueChange={(value) => {
-          const rounded = Math.round(value / tenureStep) * tenureStep;
-          setTenure(rounded);
-          setTenureText(rounded.toString());
-          setTenureError(false);
-        }}
-      />
+          <Slider
+            style={styles.fullSlider}
+            minimumValue={minTenure}
+            maximumValue={maxTenure}
+            value={tenure}
+            step={tenureStep}
+            minimumTrackTintColor={tenureError ? "#ccc" : tileColor}
+            maximumTrackTintColor="#ccc"
+            thumbTintColor={tenureError ? "#ccc" : tileColor}
+            onValueChange={(value) => {
+              const rounded = Math.round(value / tenureStep) * tenureStep;
+              setTenure(rounded);
+              setTenureText(rounded.toString());
+              setTenureError(false);
+            }}
+          />
+        </>
+      )}
 
       {/* Inflation Rate Input - Only show for inflation calculator */}
       {loanConfig.calculationMethod === "inflation" && inflationConfig && (
@@ -755,87 +885,63 @@ export default function Calculator() {
         </>
       )}
 
-      {/* Initial Investment Input - Only show for CAGR calculator */}
-      {loanConfig.calculationMethod === "cagr" && initialConfig && (
+      {/* Tenure Input - Show for CAGR calculator */}
+      {loanConfig.calculationMethod === "cagr" && (
         <>
           <View style={styles.inputRow}>
             <View style={styles.inputLeft}>
-              <Text variant="titleMedium">{initialConfig?.label || "Initial Investment"}</Text>
+              <Text variant="titleMedium">{tenureConfig?.label || "Time Period"}</Text>
             </View>
             <View style={styles.inputRight}>
               <TextInput
                 mode="outlined"
-                value={initialText}
+                value={tenureText}
                 keyboardType="numeric"
                 onChangeText={(value) => {
-                  setInitialText(value);
-
+                  setTenureText(value);
                   if (value === "") {
-                    setInitialError(false);
-                    setInitialInvestment(0);
+                    setTenureError(false);
+                    setTenure(0);
                     return;
                   }
-
-                  const numeric = parseINR(value);
-
-                  if (!isNaN(numeric)) {
-                    if (numeric < (minInitial ?? 10000)) {
-                      setInitialError(true);
-                      setInitialInvestment(numeric);
+                  const num = parseFloat(value);
+                  if (!isNaN(num)) {
+                    const roundedNum =
+                      tenureUnit === "years" ? Math.round(num) : Math.round(num); // Whole years for Reduced
+                    if (roundedNum < minTenure) {
+                      setTenureError(true);
+                      setTenure(roundedNum);
                     } else {
-                      setInitialError(false);
-                      if (numeric <= (maxInitial ?? 10000000)) {
-                        setInitialInvestment(numeric);
-                        setInitialText(formatINR(numeric));
+                      setTenureError(false);
+                      if (roundedNum <= maxTenure) {
+                        setTenure(roundedNum);
                       }
                     }
                   }
                 }}
-                onBlur={() => {
-                  if (initialText === "") {
-                    setInitialText(formatINR(minInitial ?? 10000));
-                    setInitialInvestment(minInitial ?? 10000);
-                    setInitialError(false);
-                    return;
-                  }
-
-                  let val = parseINR(initialText);
-
-                  if (isNaN(val) || val < (minInitial ?? 10000)) {
-                    setInitialText(formatINR(minInitial ?? 10000));
-                    setInitialInvestment(minInitial ?? 10000);
-                    setInitialError(false);
-                  } else if (val > (maxInitial ?? 10000000)) {
-                    setInitialText(formatINR(maxInitial ?? 10000000));
-                    setInitialInvestment(maxInitial ?? 10000000);
-                    setInitialError(false);
-                  } else {
-                    setInitialInvestment(val);
-                    setInitialText(formatINR(val));
-                    setInitialError(false);
-                  }
-                }}
-                left={<TextInput.Affix text="₹" />}
-                style={[styles.input, initialError && styles.inputError]}
-                error={initialError}
+                style={[styles.input, tenureError && styles.inputError]}
+                error={tenureError}
+                right={
+                  <TextInput.Affix text={tenureUnit === "months" ? "M" : "Y"} />
+                }
               />
             </View>
           </View>
 
           <Slider
             style={styles.fullSlider}
-            minimumValue={minInitial ?? 10000}
-            maximumValue={maxInitial ?? 10000000}
-            value={initialInvestment}
-            step={initialStep ?? 10000}
-            minimumTrackTintColor={initialError ? "#ccc" : tileColor}
+            minimumValue={minTenure}
+            maximumValue={maxTenure}
+            value={tenure}
+            step={tenureStep}
+            minimumTrackTintColor={tenureError ? "#ccc" : tileColor}
             maximumTrackTintColor="#ccc"
-            thumbTintColor={initialError ? "#ccc" : tileColor}
+            thumbTintColor={tenureError ? "#ccc" : tileColor}
             onValueChange={(value) => {
-              const rounded = Math.round(value / (initialStep ?? 10000)) * (initialStep ?? 10000);
-              setInitialInvestment(rounded);
-              setInitialText(formatINR(rounded));
-              setInitialError(false);
+              const rounded = Math.round(value / tenureStep) * tenureStep;
+              setTenure(rounded);
+              setTenureText(rounded.toString());
+              setTenureError(false);
             }}
           />
         </>
@@ -1144,7 +1250,14 @@ export default function Calculator() {
                 toMonths(tenure, tenureUnit)
               )
             : isSIP
-            ? generateSIPReturns(
+            ? loanConfig.calculationMethod === "sip-stepup"
+            ? generateSIPStepUpSchedule(
+                amount,
+                interestRate,
+                toMonths(tenure, tenureUnit),
+                stepUpRate
+              )
+            : generateSIPReturns(
                 amount,
                 interestRate,
                 toMonths(tenure, tenureUnit)
@@ -1282,16 +1395,16 @@ export default function Calculator() {
                   width: 120,
                 },
                 {
-                  key: "finalValue",
-                  title: "Final Value",
-                  dataIndex: "finalValue",
+                  key: "returns",
+                  title: "Returns",
+                  dataIndex: "returns",
                   render: (value) => `₹${formatINR(value)}`,
                   width: 100,
                 },
                 {
-                  key: "returns",
-                  title: "Returns",
-                  dataIndex: "returns",
+                  key: "finalValue",
+                  title: "Final Value",
+                  dataIndex: "finalValue",
                   render: (value) => `₹${formatINR(value)}`,
                   width: 100,
                 },
@@ -1355,7 +1468,14 @@ export default function Calculator() {
                 toMonths(tenure, tenureUnit),
               ).length > 12
             : isSIP
-            ? generateSIPReturns(
+            ? loanConfig.calculationMethod === "sip-stepup"
+            ? generateSIPStepUpSchedule(
+                amount,
+                interestRate,
+                toMonths(tenure, tenureUnit),
+                stepUpRate
+              ).length > 12
+            : generateSIPReturns(
                 amount,
                 interestRate,
                 toMonths(tenure, tenureUnit),

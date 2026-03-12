@@ -99,16 +99,18 @@ const DataTableComponent = ({
                 ))}
 
                 {pagination && data.length > numberOfItemsPerPage && (
-                  <DataTable.Pagination
-                    page={page}
-                    numberOfPages={Math.ceil(
-                      data.length / numberOfItemsPerPage,
-                    )}
-                    onPageChange={(page) => setPage(page)}
-                    label={`${from + 1}-${to} of ${data.length}`}
-                    showFastPaginationControls
-                    numberOfItemsPerPage={numberOfItemsPerPage}
-                  />
+                  <View style={styles.paginationContainer}>
+                    <DataTable.Pagination
+                      page={page}
+                      numberOfPages={Math.ceil(
+                        data.length / numberOfItemsPerPage,
+                      )}
+                      onPageChange={(page) => setPage(page)}
+                      label={`${from + 1}-${to} of ${data.length}`}
+                      showFastPaginationControls
+                      numberOfItemsPerPage={numberOfItemsPerPage}
+                    />
+                  </View>
                 )}
               </>
             )}
@@ -150,6 +152,9 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     textAlign: "center",
+  },
+  paginationContainer: {
+    alignSelf: "flex-start",
   },
 });
 

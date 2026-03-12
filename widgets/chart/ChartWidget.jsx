@@ -26,7 +26,7 @@ const ChartWidget = ({
       <Text
         style={[
           styles.centerLabelText,
-          { color: theme.dark ? "#000000" : theme.colors.onBackground },
+          { color: theme.dark ? "#FFFFFF" : theme.colors.onBackground },
         ]}
       >
         {centerLabel}
@@ -34,7 +34,7 @@ const ChartWidget = ({
       <Text
         style={[
           styles.centerLabelValue,
-          { color: theme.dark ? "#000000" : theme.colors.onBackground },
+          { color: theme.dark ? "#FFFFFF" : theme.colors.onBackground },
         ]}
       >
         ₹{formatINR(Math.round(centerValue))}
