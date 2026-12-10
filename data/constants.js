@@ -5,18 +5,18 @@ export const LOAN_CONSTANTS = {
     color: "#4CAF50",
     amount: {
       min: 500000,
-      max: 6000000,
+      max: 15000000,
       step: 10000,
       label: "Loan Amount",
     },
     interest: {
       min: 6.5,
       max: 11,
-      step: 0.1,
+      step: 0.01,
       label: "Rate of Interest (%)",
     },
     tenure: {
-      min: 5,
+      min: 1,
       max: 30,
       step: 1,
       unit: "years",
@@ -30,19 +30,19 @@ export const LOAN_CONSTANTS = {
     color: "#FF9800",
     amount: {
       min: 50000,
-      max: 2000000,
+      max: 15000000,
       step: 10000,
       label: "Loan Amount",
     },
     interest: {
       min: 8.5,
-      max: 18,
-      step: 0.1,
+      max: 30,
+      step: 0.01,
       label: "Rate of Interest (%)",
     },
     tenure: {
       min: 12,
-      max: 84,
+      max: 120,
       step: 1,
       unit: "months",
       label: "Loan Tenure (Months)",
@@ -199,7 +199,7 @@ export const LOAN_CONSTANTS = {
     interest: {
       min: 5,
       max: 15,
-      step: 0.5,
+      step: 0.01,
       label: "Rate of Interest (%)",
     },
     tenure: {

@@ -1,15 +1,15 @@
-import Slider from '@react-native-community/slider';
-import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { RadioButton, TextInput, useTheme } from 'react-native-paper';
-import { Dropdown } from 'react-native-paper-dropdown';
-import { formatINR, parseINR } from '../../utils/common';
-import { calculateLoanPrepayment } from '../../utils/loanPrepayment';
-import DataTableComponent from '../grid/DataTable';
+import Slider from "@react-native-community/slider";
+import { useMemo, useState } from "react";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { RadioButton, TextInput, useTheme } from "react-native-paper";
+import { Dropdown } from "react-native-paper-dropdown";
+import { formatINR, parseINR } from "../../utils/common";
+import { calculateLoanPrepayment } from "../../utils/loanPrepayment";
+import DataTableComponent from "../grid/DataTable";
 
 const LoanPrepaymentCalculator = ({ tileColor }) => {
   const theme = useTheme();
-  
+
   // Form states
   const [principal, setPrincipal] = useState(500000);
   const [principalText, setPrincipalText] = useState(formatINR(500000));
@@ -19,19 +19,19 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
   const [tenureText, setTenureText] = useState("12");
   const [prepaymentAmount, setPrepaymentAmount] = useState(0);
   const [prepaymentText, setPrepaymentText] = useState("0");
-  const [prepaymentType, setPrepaymentType] = useState('lumpsum');
+  const [prepaymentType, setPrepaymentType] = useState("lumpsum");
   const [prepaymentPenalty, setPrepaymentPenalty] = useState(0);
   const [prepaymentPenaltyText, setPrepaymentPenaltyText] = useState("0");
   const [refinanceCharge, setRefinanceCharge] = useState(0);
   const [refinanceChargeText, setRefinanceChargeText] = useState("0");
-  
+
   // Radio button states
-  const [prepaymentPenaltyMode, setPrepaymentPenaltyMode] = useState('amount');
-  const [refinanceChargeMode, setRefinanceChargeMode] = useState('amount');
-  
+  const [prepaymentPenaltyMode, setPrepaymentPenaltyMode] = useState("amount");
+  const [refinanceChargeMode, setRefinanceChargeMode] = useState("amount");
+
   // Menu states
   const [menuVisible, setMenuVisible] = useState(false);
-  
+
   // Error states
   const [principalError, setPrincipalError] = useState(false);
   const [interestError, setInterestError] = useState(false);
@@ -42,38 +42,61 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
 
   // Prepayment type options
   const prepaymentOptions = [
-    { label: 'Lumpsum', value: 'lumpsum' },
-    { label: 'Yearly', value: 'yearly' },
-    { label: 'Quarterly', value: 'quarterly' },
-    { label: 'Monthly', value: 'monthly' },
+    { label: "Lumpsum", value: "lumpsum" },
+    { label: "Yearly", value: "yearly" },
+    { label: "Quarterly", value: "quarterly" },
+    { label: "Monthly", value: "monthly" },
   ];
 
   // Calculate prepayment schedule
-  const result = useMemo(() => calculateLoanPrepayment(
-    principal,
-    interestRate,
-    tenure,
-    prepaymentAmount,
-    prepaymentType,
-    prepaymentPenalty,
-    prepaymentPenaltyMode,
-    refinanceCharge,
-    refinanceChargeMode
-  ), [principal, interestRate, tenure, prepaymentAmount, prepaymentType, prepaymentPenalty, prepaymentPenaltyMode, refinanceCharge, refinanceChargeMode]);
+  const result = useMemo(
+    () =>
+      calculateLoanPrepayment(
+        principal,
+        interestRate,
+        tenure,
+        prepaymentAmount,
+        prepaymentType,
+        prepaymentPenalty,
+        prepaymentPenaltyMode,
+        refinanceCharge,
+        refinanceChargeMode,
+      ),
+    [
+      principal,
+      interestRate,
+      tenure,
+      prepaymentAmount,
+      prepaymentType,
+      prepaymentPenalty,
+      prepaymentPenaltyMode,
+      refinanceCharge,
+      refinanceChargeMode,
+    ],
+  );
 
   // Determine affix text to avoid conditional expressions in JSX
-  const prepaymentPenaltyAffix = useMemo(() => prepaymentPenaltyMode === 'percent' ? '%' : '₹', [prepaymentPenaltyMode]);
-  const refinanceChargeAffix = useMemo(() => refinanceChargeMode === 'percent' ? '%' : '₹', [refinanceChargeMode]);
+  const prepaymentPenaltyAffix = useMemo(
+    () => (prepaymentPenaltyMode === "percent" ? "%" : "₹"),
+    [prepaymentPenaltyMode],
+  );
+  const refinanceChargeAffix = useMemo(
+    () => (refinanceChargeMode === "percent" ? "%" : "₹"),
+    [refinanceChargeMode],
+  );
 
   // Memoize theme-dependent styles to prevent recalculation on every render
-  const themeStyles = useMemo(() => ({
-    textColor: theme.dark ? '#FFFFFF' : theme.colors.onBackground,
-    resultsBackground: theme.dark ? '#2C2C2C' : '#f5f5f5',
-    errorTextColor: theme.dark ? '#FF5722' : '#FF5722',
-    successTextColor: theme.dark ? '#4CAF50' : '#4CAF50',
-    infoTextColor: theme.dark ? '#2196F3' : '#2196F3',
-    warningTextColor: theme.dark ? '#FF9800' : '#FF9800',
-  }), [theme.dark, theme.colors.onBackground]);
+  const themeStyles = useMemo(
+    () => ({
+      textColor: theme.dark ? "#FFFFFF" : theme.colors.onBackground,
+      resultsBackground: theme.dark ? "#2C2C2C" : "#f5f5f5",
+      errorTextColor: theme.dark ? "#FF5722" : "#FF5722",
+      successTextColor: theme.dark ? "#4CAF50" : "#4CAF50",
+      infoTextColor: theme.dark ? "#2196F3" : "#2196F3",
+      warningTextColor: theme.dark ? "#FF9800" : "#FF9800",
+    }),
+    [theme.dark, theme.colors.onBackground],
+  );
 
   // Input handlers
   const handlePrincipalChange = (value) => {
@@ -112,7 +135,9 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
 
   const handleInterestChange = (value) => {
     setInterestText(value);
+
     const num = parseFloat(value);
+
     if (!isNaN(num)) {
       if (num < 5) {
         setInterestError(true);
@@ -122,27 +147,28 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
         setInterestRate(num);
       } else {
         setInterestError(true);
-        setInterestRate(Math.min(num, 15));
+        setInterestRate(15);
       }
     }
   };
 
   const handleInterestBlur = () => {
     const num = parseFloat(interestText);
+
     if (isNaN(num) || num < 5) {
-      setInterestText("5");
+      setInterestText("5.00");
       setInterestRate(5);
-      setInterestError(false);
     } else if (num > 15) {
-      setInterestText("15");
+      setInterestText("15.00");
       setInterestRate(15);
-      setInterestError(false);
     } else {
-      const roundedNum = Math.round(num * 10) / 10;
-      setInterestText(roundedNum.toString());
+      const roundedNum = Number(num.toFixed(2));
+
+      setInterestText(roundedNum.toFixed(2));
       setInterestRate(roundedNum);
-      setInterestError(false);
     }
+
+    setInterestError(false);
   };
 
   const handleTenureChange = (value) => {
@@ -216,7 +242,7 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
     setPrepaymentPenaltyText(value);
     const numeric = parseFloat(value);
     if (!isNaN(numeric)) {
-      if (prepaymentPenaltyMode === 'percent') {
+      if (prepaymentPenaltyMode === "percent") {
         if (numeric < 1) {
           setPrepaymentPenaltyError(true);
           setPrepaymentPenalty(numeric);
@@ -244,7 +270,7 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
   };
 
   const handlePrepaymentPenaltyBlur = () => {
-    if (prepaymentPenaltyMode === 'percent') {
+    if (prepaymentPenaltyMode === "percent") {
       const val = parseFloat(prepaymentPenaltyText);
       if (isNaN(val) || val < 1) {
         setPrepaymentPenaltyText("1");
@@ -281,7 +307,7 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
     setRefinanceChargeText(value);
     const numeric = parseFloat(value);
     if (!isNaN(numeric)) {
-      if (refinanceChargeMode === 'percent') {
+      if (refinanceChargeMode === "percent") {
         if (numeric < 1) {
           setRefinanceChargeError(true);
           setRefinanceCharge(numeric);
@@ -309,7 +335,7 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
   };
 
   const handleRefinanceChargeBlur = () => {
-    if (refinanceChargeMode === 'percent') {
+    if (refinanceChargeMode === "percent") {
       const val = parseFloat(refinanceChargeText);
       if (isNaN(val) || val < 0) {
         setRefinanceChargeText("1");
@@ -342,7 +368,9 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
       {/* Outstanding Principal */}
       <View style={styles.inputRow}>
         <View style={styles.inputLeft}>
-          <Text variant="titleMedium" style={{ color: themeStyles.textColor }}>Outstanding Principal</Text>
+          <Text variant="titleMedium" style={{ color: themeStyles.textColor }}>
+            Outstanding Principal
+          </Text>
         </View>
         <View style={styles.inputRight}>
           <TextInput
@@ -378,7 +406,9 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
       {/* Remaining Tenure */}
       <View style={styles.inputRow}>
         <View style={styles.inputLeft}>
-          <Text variant="titleMedium" style={{ color: themeStyles.textColor }}>Remaining Tenure (Months)</Text>
+          <Text variant="titleMedium" style={{ color: themeStyles.textColor }}>
+            Remaining Tenure (Months)
+          </Text>
         </View>
         <View style={styles.inputRight}>
           <TextInput
@@ -413,7 +443,9 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
       {/* Rate of Interest */}
       <View style={styles.inputRow}>
         <View style={styles.inputLeft}>
-          <Text variant="titleMedium" style={{ color: themeStyles.textColor }}>Rate of Interest (%)</Text>
+          <Text variant="titleMedium" style={{ color: themeStyles.textColor }}>
+            Rate of Interest (%)
+          </Text>
         </View>
         <View style={styles.inputRight}>
           <TextInput
@@ -433,20 +465,24 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
         minimumValue={5}
         maximumValue={15}
         value={interestRate}
-        step={0.5}
+        step={0.01}
         minimumTrackTintColor={interestError ? "#ccc" : tileColor}
         maximumTrackTintColor="#ccc"
         thumbTintColor={interestError ? "#ccc" : tileColor}
         onValueChange={(value) => {
-          const rounded = Math.round(value * 2) / 2;
-          setInterestRate(rounded);
-          setInterestText(rounded.toString());
+          setInterestRate(value);
+          setInterestText(value.toFixed(2));
           setInterestError(false);
         }}
       />
 
       {/* Prepayment Schedule */}
-      <Text variant="titleMedium" style={[styles.sectionLabel, { color: themeStyles.textColor }]}>Prepayment Schedule</Text>
+      <Text
+        variant="titleMedium"
+        style={[styles.sectionLabel, { color: themeStyles.textColor }]}
+      >
+        Prepayment Schedule
+      </Text>
       <View style={styles.inputRow}>
         <View style={styles.inputLeft}>
           <Dropdown
@@ -475,19 +511,31 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
       </View>
 
       {/* Prepayment Penalty */}
-      <Text variant="titleMedium" style={[styles.sectionLabel, { color: themeStyles.textColor }]}>Prepayment Penalty</Text>
+      <Text
+        variant="titleMedium"
+        style={[styles.sectionLabel, { color: themeStyles.textColor }]}
+      >
+        Prepayment Penalty
+      </Text>
       <View style={styles.inputRow}>
         <View style={styles.inputLeft}>
           <View style={styles.radioButtonContainer}>
             <View style={styles.radioButtonItem}>
               <RadioButton
                 value="amount"
-                status={prepaymentPenaltyMode === 'amount' ? 'checked' : 'unchecked'}
+                status={
+                  prepaymentPenaltyMode === "amount" ? "checked" : "unchecked"
+                }
                 onPress={() => {
-                  setPrepaymentPenaltyMode('amount');
+                  setPrepaymentPenaltyMode("amount");
                   // Convert current percent value to amount if switching from percent
-                  if (prepaymentPenaltyMode === 'percent' && prepaymentPenalty > 0) {
-                    const convertedAmount = Math.round((prepaymentPenalty / 100) * principal);
+                  if (
+                    prepaymentPenaltyMode === "percent" &&
+                    prepaymentPenalty > 0
+                  ) {
+                    const convertedAmount = Math.round(
+                      (prepaymentPenalty / 100) * principal,
+                    );
                     setPrepaymentPenaltyText(formatINR(convertedAmount));
                     setPrepaymentPenalty(convertedAmount);
                   } else {
@@ -496,17 +544,28 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
                   setPrepaymentPenaltyError(false);
                 }}
               />
-              <Text style={[styles.radioLabel, { color: themeStyles.textColor }]}>₹</Text>
+              <Text
+                style={[styles.radioLabel, { color: themeStyles.textColor }]}
+              >
+                ₹
+              </Text>
             </View>
             <View style={styles.radioButtonItem}>
               <RadioButton
                 value="percent"
-                status={prepaymentPenaltyMode === 'percent' ? 'checked' : 'unchecked'}
+                status={
+                  prepaymentPenaltyMode === "percent" ? "checked" : "unchecked"
+                }
                 onPress={() => {
-                  setPrepaymentPenaltyMode('percent');
+                  setPrepaymentPenaltyMode("percent");
                   // Convert current amount value to percent if switching from amount
-                  if (prepaymentPenaltyMode === 'amount' && prepaymentPenalty > 0) {
-                    const convertedPercent = Math.round((prepaymentPenalty / principal) * 100 * 100) / 100; // Round to 2 decimal places
+                  if (
+                    prepaymentPenaltyMode === "amount" &&
+                    prepaymentPenalty > 0
+                  ) {
+                    const convertedPercent =
+                      Math.round((prepaymentPenalty / principal) * 100 * 100) /
+                      100; // Round to 2 decimal places
                     setPrepaymentPenaltyText(convertedPercent.toString());
                     setPrepaymentPenalty(convertedPercent);
                   } else {
@@ -515,7 +574,11 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
                   setPrepaymentPenaltyError(false);
                 }}
               />
-              <Text style={[styles.radioLabel, { color: themeStyles.textColor }]}>%</Text>
+              <Text
+                style={[styles.radioLabel, { color: themeStyles.textColor }]}
+              >
+                %
+              </Text>
             </View>
           </View>
         </View>
@@ -534,19 +597,31 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
       </View>
 
       {/* Loan Refinance Charge */}
-      <Text variant="titleMedium" style={[styles.sectionLabel, { color: themeStyles.textColor }]}>Loan Refinance Charge</Text>
+      <Text
+        variant="titleMedium"
+        style={[styles.sectionLabel, { color: themeStyles.textColor }]}
+      >
+        Loan Refinance Charge
+      </Text>
       <View style={styles.inputRow}>
         <View style={styles.inputLeft}>
           <View style={styles.radioButtonContainer}>
             <View style={styles.radioButtonItem}>
               <RadioButton
                 value="amount"
-                status={refinanceChargeMode === 'amount' ? 'checked' : 'unchecked'}
+                status={
+                  refinanceChargeMode === "amount" ? "checked" : "unchecked"
+                }
                 onPress={() => {
-                  setRefinanceChargeMode('amount');
+                  setRefinanceChargeMode("amount");
                   // Convert current percent value to amount if switching from percent
-                  if (refinanceChargeMode === 'percent' && refinanceCharge > 0) {
-                    const convertedAmount = Math.round((refinanceCharge / 100) * principal);
+                  if (
+                    refinanceChargeMode === "percent" &&
+                    refinanceCharge > 0
+                  ) {
+                    const convertedAmount = Math.round(
+                      (refinanceCharge / 100) * principal,
+                    );
                     setRefinanceChargeText(formatINR(convertedAmount));
                     setRefinanceCharge(convertedAmount);
                   } else {
@@ -555,17 +630,25 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
                   setRefinanceChargeError(false);
                 }}
               />
-              <Text style={[styles.radioLabel, { color: themeStyles.textColor }]}>₹</Text>
+              <Text
+                style={[styles.radioLabel, { color: themeStyles.textColor }]}
+              >
+                ₹
+              </Text>
             </View>
             <View style={styles.radioButtonItem}>
               <RadioButton
                 value="percent"
-                status={refinanceChargeMode === 'percent' ? 'checked' : 'unchecked'}
+                status={
+                  refinanceChargeMode === "percent" ? "checked" : "unchecked"
+                }
                 onPress={() => {
-                  setRefinanceChargeMode('percent');
+                  setRefinanceChargeMode("percent");
                   // Convert current amount value to percent if switching from amount
-                  if (refinanceChargeMode === 'amount' && refinanceCharge > 0) {
-                    const convertedPercent = Math.round((refinanceCharge / principal) * 100 * 100) / 100; // Round to 2 decimal places
+                  if (refinanceChargeMode === "amount" && refinanceCharge > 0) {
+                    const convertedPercent =
+                      Math.round((refinanceCharge / principal) * 100 * 100) /
+                      100; // Round to 2 decimal places
                     setRefinanceChargeText(convertedPercent.toString());
                     setRefinanceCharge(convertedPercent);
                   } else {
@@ -574,7 +657,11 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
                   setRefinanceChargeError(false);
                 }}
               />
-              <Text style={[styles.radioLabel, { color: themeStyles.textColor }]}>%</Text>
+              <Text
+                style={[styles.radioLabel, { color: themeStyles.textColor }]}
+              >
+                %
+              </Text>
             </View>
           </View>
         </View>
@@ -593,62 +680,142 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
       </View>
 
       {/* Results Section */}
-      <View style={[styles.resultsContainer, { backgroundColor: themeStyles.resultsBackground }]}>
-        <Text variant="titleLarge" style={[styles.resultsTitle, { color: themeStyles.textColor }]}>Prepayment Analysis</Text>
-        
+      <View
+        style={[
+          styles.resultsContainer,
+          { backgroundColor: themeStyles.resultsBackground },
+        ]}
+      >
+        <Text
+          variant="titleLarge"
+          style={[styles.resultsTitle, { color: themeStyles.textColor }]}
+        >
+          Prepayment Analysis
+        </Text>
+
         <View style={styles.resultRow}>
-          <Text variant="bodyMedium" style={[styles.resultLabel, { color: themeStyles.textColor }]}>Total Prepayment:</Text>
-          <Text variant="titleMedium" style={[styles.resultValue, { color: themeStyles.textColor }]}>
+          <Text
+            variant="bodyMedium"
+            style={[styles.resultLabel, { color: themeStyles.textColor }]}
+          >
+            Total Prepayment:
+          </Text>
+          <Text
+            variant="titleMedium"
+            style={[styles.resultValue, { color: themeStyles.textColor }]}
+          >
             {`₹${formatINR(result.totalPrepayment)}`}
           </Text>
         </View>
-        
+
         <View style={styles.resultRow}>
-          <Text variant="bodyMedium" style={[styles.resultLabel, { color: themeStyles.textColor }]}>Original Interest:</Text>
-          <Text variant="titleMedium" style={[styles.resultValue, { color: themeStyles.textColor }]}>
+          <Text
+            variant="bodyMedium"
+            style={[styles.resultLabel, { color: themeStyles.textColor }]}
+          >
+            Original Interest:
+          </Text>
+          <Text
+            variant="titleMedium"
+            style={[styles.resultValue, { color: themeStyles.textColor }]}
+          >
             {`₹${formatINR(result.originalTotalInterest)}`}
           </Text>
         </View>
-        
+
         <View style={styles.resultRow}>
-          <Text variant="bodyMedium" style={[styles.resultLabel, { color: themeStyles.textColor }]}>Interest Paid:</Text>
-          <Text variant="titleMedium" style={[styles.resultValue, { color: themeStyles.errorTextColor }]}>
+          <Text
+            variant="bodyMedium"
+            style={[styles.resultLabel, { color: themeStyles.textColor }]}
+          >
+            Interest Paid:
+          </Text>
+          <Text
+            variant="titleMedium"
+            style={[styles.resultValue, { color: themeStyles.errorTextColor }]}
+          >
             {`₹${formatINR(result.totalInterest)}`}
           </Text>
         </View>
-        
+
         <View style={styles.resultRow}>
-          <Text variant="bodyMedium" style={[styles.resultLabel, { color: themeStyles.textColor }]}>Interest Saved:</Text>
-          <Text variant="titleMedium" style={[styles.resultValue, { color: themeStyles.successTextColor }]}>
+          <Text
+            variant="bodyMedium"
+            style={[styles.resultLabel, { color: themeStyles.textColor }]}
+          >
+            Interest Saved:
+          </Text>
+          <Text
+            variant="titleMedium"
+            style={[
+              styles.resultValue,
+              { color: themeStyles.successTextColor },
+            ]}
+          >
             {`₹${formatINR(result.interestSaved)}`}
           </Text>
         </View>
-        
+
         <View style={styles.resultRow}>
-          <Text variant="bodyMedium" style={[styles.resultLabel, { color: themeStyles.textColor }]}>Original Tenure:</Text>
-          <Text variant="titleMedium" style={[styles.resultValue, { color: themeStyles.textColor }]}>
+          <Text
+            variant="bodyMedium"
+            style={[styles.resultLabel, { color: themeStyles.textColor }]}
+          >
+            Original Tenure:
+          </Text>
+          <Text
+            variant="titleMedium"
+            style={[styles.resultValue, { color: themeStyles.textColor }]}
+          >
             {`${tenure} months`}
           </Text>
         </View>
-        
+
         <View style={styles.resultRow}>
-          <Text variant="bodyMedium" style={[styles.resultLabel, { color: themeStyles.textColor }]}>Actual Tenure:</Text>
-          <Text variant="titleMedium" style={[styles.resultValue, { color: themeStyles.textColor }]}>
+          <Text
+            variant="bodyMedium"
+            style={[styles.resultLabel, { color: themeStyles.textColor }]}
+          >
+            Actual Tenure:
+          </Text>
+          <Text
+            variant="titleMedium"
+            style={[styles.resultValue, { color: themeStyles.textColor }]}
+          >
             {`${result.actualTenure} months`}
           </Text>
         </View>
-        
+
         <View style={styles.resultRow}>
-          <Text variant="bodyMedium" style={[styles.resultLabel, { color: themeStyles.textColor }]}>Time Saved:</Text>
-          <Text variant="titleMedium" style={[styles.resultValue, { color: themeStyles.infoTextColor }]}>
+          <Text
+            variant="bodyMedium"
+            style={[styles.resultLabel, { color: themeStyles.textColor }]}
+          >
+            Time Saved:
+          </Text>
+          <Text
+            variant="titleMedium"
+            style={[styles.resultValue, { color: themeStyles.infoTextColor }]}
+          >
             {`${result.timeSavedMonths} months`}
           </Text>
         </View>
-        
+
         {(result.totalPenalty > 0 || result.totalRefinance > 0) && (
           <View style={styles.resultRow}>
-            <Text variant="bodyMedium" style={[styles.resultLabel, { color: themeStyles.textColor }]}>Additional Charges:</Text>
-            <Text variant="titleMedium" style={[styles.resultValue, { color: themeStyles.warningTextColor }]}>
+            <Text
+              variant="bodyMedium"
+              style={[styles.resultLabel, { color: themeStyles.textColor }]}
+            >
+              Additional Charges:
+            </Text>
+            <Text
+              variant="titleMedium"
+              style={[
+                styles.resultValue,
+                { color: themeStyles.warningTextColor },
+              ]}
+            >
               {`₹${formatINR(result.totalAdditionalCharges)}`}
             </Text>
           </View>
@@ -724,13 +891,13 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   inputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     marginBottom: 16,
   },
   inputLeft: {
     flex: 1,
-    justifyContent: 'center',
+    justifyContent: "center",
     paddingRight: 16,
   },
   inputRight: {
@@ -740,28 +907,28 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   inputError: {
-    borderColor: '#f44336',
+    borderColor: "#f44336",
   },
   fullSlider: {
-    width: '100%',
+    width: "100%",
     height: 40,
     marginBottom: 16,
   },
   dropdownButton: {
     flex: 1,
-    justifyContent: 'flex-start',
+    justifyContent: "flex-start",
   },
   sectionLabel: {
     marginBottom: 8,
   },
   radioButtonContainer: {
-    flexDirection: 'row',
-    justifyContent: 'flex-start',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "flex-start",
+    alignItems: "center",
   },
   radioButtonItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     marginRight: 16,
   },
   radioLabel: {
@@ -769,20 +936,20 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   resultsContainer: {
-    backgroundColor: '#f5f5f5',
+    backgroundColor: "#f5f5f5",
     marginTop: 20,
     padding: 16,
     borderRadius: 8,
   },
   resultsTitle: {
-    textAlign: 'center',
+    textAlign: "center",
     marginBottom: 16,
-    fontWeight: 'bold',
+    fontWeight: "bold",
   },
   resultRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginBottom: 8,
   },
   resultLabel: {
@@ -790,8 +957,8 @@ const styles = StyleSheet.create({
   },
   resultValue: {
     flex: 1,
-    textAlign: 'right',
-    fontWeight: 'bold',
+    textAlign: "right",
+    fontWeight: "bold",
   },
 });
 

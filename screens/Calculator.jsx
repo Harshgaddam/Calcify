@@ -7,7 +7,10 @@ import { getLoanConfig } from "../data/constants";
 import { calculateCAGR } from "../utils/cagr";
 import { formatINR, parseINR } from "../utils/common";
 import { calculateFlatRate } from "../utils/flatRate";
-import { calculateInflation, generateInflationSchedule } from "../utils/inflation";
+import {
+  calculateInflation,
+  generateInflationSchedule,
+} from "../utils/inflation";
 import { calculateReducingBalance } from "../utils/reducedBalance";
 import { calculateSIP } from "../utils/sip";
 import { calculateSIPStepUp } from "../utils/sipStepUp";
@@ -35,7 +38,11 @@ export default function Calculator() {
     current: currentConfig,
     inflation: inflationConfig,
   } = loanConfig;
-  const { min: minAmount, max: maxAmount, step: amountStep } = amountConfig || { min: 500, max: 50000, step: 500 };
+  const {
+    min: minAmount,
+    max: maxAmount,
+    step: amountStep,
+  } = amountConfig || { min: 500, max: 50000, step: 500 };
   const {
     min: minInterest,
     max: maxInterest,
@@ -47,11 +54,27 @@ export default function Calculator() {
     step: tenureStep,
     unit: tenureUnit,
   } = tenureConfig || { min: 1, max: 30, step: 1, unit: "years" };
-  const { min: minWithdrawal, max: maxWithdrawal, step: withdrawalStep } = withdrawalConfig || {};
-  const { min: minInitial, max: maxInitial, step: initialStep } = initialConfig || {};
+  const {
+    min: minWithdrawal,
+    max: maxWithdrawal,
+    step: withdrawalStep,
+  } = withdrawalConfig || {};
+  const {
+    min: minInitial,
+    max: maxInitial,
+    step: initialStep,
+  } = initialConfig || {};
   const { min: minFinal, max: maxFinal, step: finalStep } = finalConfig || {};
-  const { min: minCurrent, max: maxCurrent, step: currentStep } = currentConfig || {};
-  const { min: minInflation, max: maxInflation, step: inflationStep } = inflationConfig || {};
+  const {
+    min: minCurrent,
+    max: maxCurrent,
+    step: currentStep,
+  } = currentConfig || {};
+  const {
+    min: minInflation,
+    max: maxInflation,
+    step: inflationStep,
+  } = inflationConfig || {};
 
   const [amount, setAmount] = useState(minAmount);
   const [text, setText] = useState(formatINR(minAmount));
@@ -64,15 +87,23 @@ export default function Calculator() {
   const [interestText, setInterestText] = useState(minInterest.toString());
   const [tenureText, setTenureText] = useState(minTenure.toString());
   const [withdrawal, setWithdrawal] = useState(minWithdrawal ?? 1000);
-  const [withdrawalText, setWithdrawalText] = useState(formatINR(minWithdrawal ?? 1000));
-  const [initialInvestment, setInitialInvestment] = useState(minInitial ?? 10000);
-  const [initialText, setInitialText] = useState(formatINR(minInitial ?? 10000));
+  const [withdrawalText, setWithdrawalText] = useState(
+    formatINR(minWithdrawal ?? 1000),
+  );
+  const [initialInvestment, setInitialInvestment] = useState(
+    minInitial ?? 10000,
+  );
+  const [initialText, setInitialText] = useState(
+    formatINR(minInitial ?? 10000),
+  );
   const [finalInvestment, setFinalInvestment] = useState(minFinal ?? 10000);
   const [finalText, setFinalText] = useState(formatINR(minFinal ?? 10000));
   const [currentCost, setCurrentCost] = useState(minCurrent ?? 1000);
   const [currentText, setCurrentText] = useState(formatINR(minCurrent ?? 1000));
   const [inflationRate, setInflationRate] = useState(minInflation ?? 5);
-  const [inflationText, setInflationText] = useState((minInflation ?? 5).toString());
+  const [inflationText, setInflationText] = useState(
+    (minInflation ?? 5).toString(),
+  );
   const [amountError, setAmountError] = useState(false);
   const [interestError, setInterestError] = useState(false);
   const [tenureError, setTenureError] = useState(false);
@@ -145,7 +176,12 @@ export default function Calculator() {
   };
 
   // Generate SIP Step Up Schedule Data
-  const generateSIPStepUpSchedule = (baseAmount, annualRate, tenureMonths, stepUpRate) => {
+  const generateSIPStepUpSchedule = (
+    baseAmount,
+    annualRate,
+    tenureMonths,
+    stepUpRate,
+  ) => {
     const monthlyRate = annualRate / 12 / 100;
     const annualStepUp = stepUpRate / 100;
     const returns = [];
@@ -154,8 +190,9 @@ export default function Calculator() {
     for (let month = 1; month <= tenureMonths; month++) {
       const yearIndex = Math.floor((month - 1) / 12);
       // Apply step-up percentage for each completed year
-      const monthlyInvestment = baseAmount * Math.pow(1 + annualStepUp, yearIndex);
-      
+      const monthlyInvestment =
+        baseAmount * Math.pow(1 + annualStepUp, yearIndex);
+
       totalInvested += monthlyInvestment;
 
       // Calculate future value of all investments made so far
@@ -163,8 +200,10 @@ export default function Calculator() {
       for (let i = 0; i < month; i++) {
         const monthsInvested = month - i;
         const investmentYearIndex = Math.floor(i / 12);
-        const investmentAmount = baseAmount * Math.pow(1 + annualStepUp, investmentYearIndex);
-        futureValue += investmentAmount * Math.pow(1 + monthlyRate, monthsInvested);
+        const investmentAmount =
+          baseAmount * Math.pow(1 + annualStepUp, investmentYearIndex);
+        futureValue +=
+          investmentAmount * Math.pow(1 + monthlyRate, monthsInvested);
       }
 
       const totalReturns = futureValue - totalInvested;
@@ -184,7 +223,12 @@ export default function Calculator() {
   };
 
   // Generate SWP Schedule Data
-  const generateSWPSchedule = (totalInvestment, monthlyWithdrawal, annualRate, tenureMonths) => {
+  const generateSWPSchedule = (
+    totalInvestment,
+    monthlyWithdrawal,
+    annualRate,
+    tenureMonths,
+  ) => {
     const monthlyRate = Math.pow(1 + annualRate / 100, 1 / 12) - 1;
     const schedule = [];
     let remainingValue = totalInvestment;
@@ -193,12 +237,12 @@ export default function Calculator() {
     for (let month = 1; month <= tenureMonths; month++) {
       // Apply returns first
       remainingValue = remainingValue * (1 + monthlyRate);
-      
+
       // Then withdraw
       const withdrawalAmount = Math.min(monthlyWithdrawal, remainingValue);
       remainingValue = remainingValue - withdrawalAmount;
       totalWithdrawn += withdrawalAmount;
-      
+
       const totalReturns = remainingValue - (totalInvestment - totalWithdrawn);
 
       schedule.push({
@@ -221,20 +265,26 @@ export default function Calculator() {
   };
 
   // Generate CAGR Schedule Data
-  const generateCAGRSchedule = (initialInvestment, finalValue, annualRate, tenureYears) => {
+  const generateCAGRSchedule = (
+    initialInvestment,
+    finalValue,
+    annualRate,
+    tenureYears,
+  ) => {
     const months = tenureYears * 12;
     const monthlyRate = Math.pow(1 + annualRate / 100, 1 / 12) - 1;
     const schedule = [];
-    
+
     let currentValue = initialInvestment;
-    
+
     for (let month = 1; month <= months; month++) {
       const previousValue = currentValue;
       currentValue = currentValue * (1 + monthlyRate);
       const monthlyAppreciation = currentValue - previousValue;
       const totalAppreciationToDate = currentValue - initialInvestment;
-      const appreciationPercentage = (totalAppreciationToDate / initialInvestment) * 100;
-      
+      const appreciationPercentage =
+        (totalAppreciationToDate / initialInvestment) * 100;
+
       schedule.push({
         key: month.toString(),
         month: `Month ${month}`,
@@ -243,14 +293,13 @@ export default function Calculator() {
         endValue: Math.round(currentValue),
         monthlyAppreciation: Math.round(monthlyAppreciation),
         totalAppreciation: Math.round(totalAppreciationToDate),
-        appreciationPercentage: appreciationPercentage.toFixed(2) + '%',
+        appreciationPercentage: appreciationPercentage.toFixed(2) + "%",
       });
     }
 
     return schedule;
   };
 
-  
   /** Slider → Input */
   const onSliderChange = (value) => {
     const rounded = Math.round(value / amountStep) * amountStep;
@@ -324,7 +373,11 @@ export default function Calculator() {
     const isInflation = loanConfig.calculationMethod === "inflation";
 
     if (isInflation) {
-      const inflationResult = calculateInflation(currentCost, inflationRate, tenure);
+      const inflationResult = calculateInflation(
+        currentCost,
+        inflationRate,
+        tenure,
+      );
 
       // Map inflation result to consistent structure
       return {
@@ -335,7 +388,11 @@ export default function Calculator() {
         inflation: inflationResult.inflationPercentage, // Depreciation percentage
       };
     } else if (isCAGR) {
-      const cagrResult = calculateCAGR(initialInvestment, finalInvestment, tenure);
+      const cagrResult = calculateCAGR(
+        initialInvestment,
+        finalInvestment,
+        tenure,
+      );
 
       // Map CAGR result to consistent structure
       return {
@@ -401,91 +458,121 @@ export default function Calculator() {
   const isCAGR = loanConfig.calculationMethod === "cagr";
   const isInflation = loanConfig.calculationMethod === "inflation";
 
-  const pieData = isCAGR ? [
-    {
-      value: totalPayment, // Initial Investment
-      color: theme.dark ? "#FF5722" : "#FF8A65",
-    },
-    {
-      value: finalValue, // Final Value
-      color: theme.dark ? "#4CAF50" : "#81C784",
-    },
-  ] : isSWP ? [
-    {
-      value: totalPayment, // Total Investment
-      color: theme.dark ? "#9C27B0" : "#BA68C8",
-    },
-    {
-      value: emi, // Total Withdrawn
-      color: theme.dark ? "#FF8C42" : "#FFB74D",
-    },
-    {
-      value: finalValue, // Final Remaining Value
-      color: theme.dark ? "#4CAF50" : "#81C784",
-    },
-  ] : [
-    {
-      value: isSIP ? totalPayment : amount, // For loans: principal, For SIP: invested
-      color: isSIP
-        ? theme.dark
-          ? "#2E7CD6"
-          : "#7BA7E7"
-        : theme.dark
-          ? "#5294E5"
-          : "#A0C4E4",
-    },
-    {
-      value: totalInterest, // For loans: interest, For SIP: returns
-      color: theme.dark ? "#FF8C42" : tileColor,
-    },
-  ];
+  const pieData = isCAGR
+    ? [
+        {
+          value: totalPayment, // Initial Investment
+          color: theme.dark ? "#FF5722" : "#FF8A65",
+        },
+        {
+          value: finalValue, // Final Value
+          color: theme.dark ? "#4CAF50" : "#81C784",
+        },
+      ]
+    : isSWP
+      ? [
+          {
+            value: totalPayment, // Total Investment
+            color: theme.dark ? "#9C27B0" : "#BA68C8",
+          },
+          {
+            value: emi, // Total Withdrawn
+            color: theme.dark ? "#FF8C42" : "#FFB74D",
+          },
+          {
+            value: finalValue, // Final Remaining Value
+            color: theme.dark ? "#4CAF50" : "#81C784",
+          },
+        ]
+      : [
+          {
+            value: isSIP ? totalPayment : amount, // For loans: principal, For SIP: invested
+            color: isSIP
+              ? theme.dark
+                ? "#2E7CD6"
+                : "#7BA7E7"
+              : theme.dark
+                ? "#5294E5"
+                : "#A0C4E4",
+          },
+          {
+            value: totalInterest, // For loans: interest, For SIP: returns
+            color: theme.dark ? "#FF8C42" : tileColor,
+          },
+        ];
 
-  const displayAmount = isCAGR ? totalPayment : (isSWP ? totalPayment : (isSIP ? totalPayment : amount));
+  const displayAmount = isCAGR
+    ? totalPayment
+    : isSWP
+      ? totalPayment
+      : isSIP
+        ? totalPayment
+        : amount;
   const displayInterest = totalInterest;
-  const displayLabel = isCAGR ? "Total Value" : (isSWP ? "Total Value" : (isSIP ? "Total Value" : "Total Payment"));
-  const centerValue = isCAGR ? totalPayment + finalValue : (isSWP ? totalPayment + emi + finalValue : displayAmount + displayInterest);
+  const displayLabel = isCAGR
+    ? "Total Value"
+    : isSWP
+      ? "Total Value"
+      : isSIP
+        ? "Total Value"
+        : "Total Payment";
+  const centerValue = isCAGR
+    ? totalPayment + finalValue
+    : isSWP
+      ? totalPayment + emi + finalValue
+      : displayAmount + displayInterest;
 
-  const legendItems = isCAGR ? [
-    {
-      label: "Initial Investment",
-      value: totalPayment,
-      color: theme.dark ? "#FF5722" : "#FF8A65"
-    },
-    {
-      label: "Final Value",
-      value: finalValue,
-      color: theme.dark ? "#4CAF50" : "#81C784",
-    },
-  ] : isSWP ? [
-    {
-      label: "Invested",
-      value: totalPayment,
-      color: theme.dark ? "#9C27B0" : "#BA68C8"
-    },
-    {
-      label: "Withdrawn",
-      value: emi,
-      color: theme.dark ? "#FF8C42" : "#FFB74D",
-    },
-    {
-      label: "Final Value",
-      value: finalValue,
-      color: theme.dark ? "#4CAF50" : "#81C784",
-    },
-  ] : [
-    {
-      label: isSIP ? "Invested" : "Principal",
-      value: displayAmount,
-      color: isSIP ? "#7BA7E7" : "#A0C4E4"
-    },
-    {
-      label: isSIP ? "Returns" : "Interest",
-      value: displayInterest,
-      color: theme.dark ? "#FF8C42" : tileColor,
-    },
-  ];
+  const legendItems = isCAGR
+    ? [
+        {
+          label: "Initial Investment",
+          value: totalPayment,
+          color: theme.dark ? "#FF5722" : "#FF8A65",
+        },
+        {
+          label: "Final Value",
+          value: finalValue,
+          color: theme.dark ? "#4CAF50" : "#81C784",
+        },
+      ]
+    : isSWP
+      ? [
+          {
+            label: "Invested",
+            value: totalPayment,
+            color: theme.dark ? "#9C27B0" : "#BA68C8",
+          },
+          {
+            label: "Withdrawn",
+            value: emi,
+            color: theme.dark ? "#FF8C42" : "#FFB74D",
+          },
+          {
+            label: "Final Value",
+            value: finalValue,
+            color: theme.dark ? "#4CAF50" : "#81C784",
+          },
+        ]
+      : [
+          {
+            label: isSIP ? "Invested" : "Principal",
+            value: displayAmount,
+            color: isSIP ? "#7BA7E7" : "#A0C4E4",
+          },
+          {
+            label: isSIP ? "Returns" : "Interest",
+            value: displayInterest,
+            color: theme.dark ? "#FF8C42" : tileColor,
+          },
+        ];
 
-  const emiLabel = isInflation ? `Inflation: ${inflation.toFixed(2)}%` : (isCAGR ? `CAGR: ${cagr.toFixed(2)}%` : (isSIP ? "Future Value" : "Monthly EMI"));
+  const emiLabel = isInflation
+    ? `Inflation: ${inflation.toFixed(2)}%`
+    : isCAGR
+      ? `CAGR: ${cagr.toFixed(2)}%`
+      : isSIP
+        ? "Future Value"
+        : "Monthly EMI";
 
   // Check if this is a loan prepayment calculator
   if (loanConfig.calculationMethod === "prepayment") {
@@ -502,7 +589,9 @@ export default function Calculator() {
         <>
           <View style={styles.inputRow}>
             <View style={styles.inputLeft}>
-              <Text variant="titleMedium">{initialConfig?.label || "Initial Investment"}</Text>
+              <Text variant="titleMedium">
+                {initialConfig?.label || "Initial Investment"}
+              </Text>
             </View>
             <View style={styles.inputRight}>
               <TextInput
@@ -574,7 +663,9 @@ export default function Calculator() {
             maximumTrackTintColor="#ccc"
             thumbTintColor={initialError ? "#ccc" : tileColor}
             onValueChange={(value) => {
-              const rounded = Math.round(value / (initialStep ?? 10000)) * (initialStep ?? 10000);
+              const rounded =
+                Math.round(value / (initialStep ?? 10000)) *
+                (initialStep ?? 10000);
               setInitialInvestment(rounded);
               setInitialText(formatINR(rounded));
               setInitialError(false);
@@ -584,57 +675,120 @@ export default function Calculator() {
       )}
 
       {/* Amount Input - Show for inflation calculator as current cost */}
-      {(loanConfig.calculationMethod !== "cagr" || loanConfig.calculationMethod === "inflation") && (
+      {(loanConfig.calculationMethod !== "cagr" ||
+        loanConfig.calculationMethod === "inflation") && (
         <View style={styles.inputRow}>
           <View style={styles.inputLeft}>
             <Text variant="titleMedium">
-              {loanConfig.calculationMethod === "inflation" ? "Current Cost" : (amountConfig?.label || "Amount")}
+              {loanConfig.calculationMethod === "inflation"
+                ? "Current Cost"
+                : amountConfig?.label || "Amount"}
             </Text>
           </View>
           <View style={styles.inputRight}>
             <TextInput
               mode="outlined"
-              value={loanConfig.calculationMethod === "inflation" ? currentText : text}
+              value={
+                loanConfig.calculationMethod === "inflation"
+                  ? currentText
+                  : text
+              }
               keyboardType="numeric"
-              onChangeText={loanConfig.calculationMethod === "inflation" ? (value) => {
-                setCurrentText(value);
-                const parsed = parseINR(value);
-                if (!isNaN(parsed) && parsed >= minCurrent && parsed <= maxCurrent) {
-                  setCurrentCost(parsed);
-                  setCurrentError(false);
-                } else {
-                  setCurrentError(true);
-                }
-              } : onChangeText}
-              onBlur={loanConfig.calculationMethod === "inflation" ? () => {
-                const parsed = parseINR(currentText);
-                if (!isNaN(parsed) && parsed >= minCurrent && parsed <= maxCurrent) {
-                  setCurrentCost(parsed);
-                  setCurrentText(formatINR(parsed));
-                  setCurrentError(false);
-                } else {
-                  setCurrentError(true);
-                }
-              } : onBlur}
+              onChangeText={
+                loanConfig.calculationMethod === "inflation"
+                  ? (value) => {
+                      setCurrentText(value);
+                      const parsed = parseINR(value);
+                      if (
+                        !isNaN(parsed) &&
+                        parsed >= minCurrent &&
+                        parsed <= maxCurrent
+                      ) {
+                        setCurrentCost(parsed);
+                        setCurrentError(false);
+                      } else {
+                        setCurrentError(true);
+                      }
+                    }
+                  : onChangeText
+              }
+              onBlur={
+                loanConfig.calculationMethod === "inflation"
+                  ? () => {
+                      const parsed = parseINR(currentText);
+                      if (
+                        !isNaN(parsed) &&
+                        parsed >= minCurrent &&
+                        parsed <= maxCurrent
+                      ) {
+                        setCurrentCost(parsed);
+                        setCurrentText(formatINR(parsed));
+                        setCurrentError(false);
+                      } else {
+                        setCurrentError(true);
+                      }
+                    }
+                  : onBlur
+              }
               left={<TextInput.Affix text="₹" />}
-              style={[styles.input, (loanConfig.calculationMethod === "inflation" ? currentError : amountError) && styles.inputError]}
-              error={loanConfig.calculationMethod === "inflation" ? currentError : amountError}
+              style={[
+                styles.input,
+                (loanConfig.calculationMethod === "inflation"
+                  ? currentError
+                  : amountError) && styles.inputError,
+              ]}
+              error={
+                loanConfig.calculationMethod === "inflation"
+                  ? currentError
+                  : amountError
+              }
             />
           </View>
         </View>
       )}
 
       {/* Amount Slider - Show for inflation calculator as current cost */}
-      {(loanConfig.calculationMethod !== "cagr" || loanConfig.calculationMethod === "inflation") && (
+      {(loanConfig.calculationMethod !== "cagr" ||
+        loanConfig.calculationMethod === "inflation") && (
         <Slider
           style={styles.fullSlider}
-          minimumValue={loanConfig.calculationMethod === "inflation" ? minCurrent : minAmount}
-          maximumValue={loanConfig.calculationMethod === "inflation" ? maxCurrent : maxAmount}
-          value={loanConfig.calculationMethod === "inflation" ? currentCost : amount}
-          step={loanConfig.calculationMethod === "inflation" ? currentStep : amountStep}
-          minimumTrackTintColor={loanConfig.calculationMethod === "inflation" ? (currentError ? "#ccc" : tileColor) : (amountError ? "#ccc" : tileColor)}
+          minimumValue={
+            loanConfig.calculationMethod === "inflation"
+              ? minCurrent
+              : minAmount
+          }
+          maximumValue={
+            loanConfig.calculationMethod === "inflation"
+              ? maxCurrent
+              : maxAmount
+          }
+          value={
+            loanConfig.calculationMethod === "inflation" ? currentCost : amount
+          }
+          step={
+            loanConfig.calculationMethod === "inflation"
+              ? currentStep
+              : amountStep
+          }
+          minimumTrackTintColor={
+            loanConfig.calculationMethod === "inflation"
+              ? currentError
+                ? "#ccc"
+                : tileColor
+              : amountError
+                ? "#ccc"
+                : tileColor
+          }
           maximumTrackTintColor="#ccc"
-          thumbTintColor={loanConfig.calculationMethod === "inflation" ? (currentError ? "#ccc" : tileColor) : (amountError ? "#ccc" : tileColor)}
+          thumbTintColor={
+            loanConfig.calculationMethod === "inflation"
+              ? currentError
+                ? "#ccc"
+                : tileColor
+              : amountError
+                ? "#ccc"
+                : tileColor
+          }
           onValueChange={(value) => {
             if (loanConfig.calculationMethod === "inflation") {
               const rounded = Math.round(value / currentStep) * currentStep;
@@ -652,98 +806,103 @@ export default function Calculator() {
       )}
 
       {/* Interest Rate Input - Hide for CAGR and inflation calculators */}
-      {loanConfig.calculationMethod !== "cagr" && loanConfig.calculationMethod !== "inflation" && (
-        <>
-          <View style={styles.inputRow}>
-            <View style={styles.inputLeft}>
-              <Text variant="titleMedium">{interestConfig?.label || "Interest Rate"}</Text>
-            </View>
-            <View style={styles.inputRight}>
-              <TextInput
-                mode="outlined"
-                value={interestText}
-                keyboardType="numeric"
-                onChangeText={(value) => {
-                  setInterestText(value);
+      {loanConfig.calculationMethod !== "cagr" &&
+        loanConfig.calculationMethod !== "inflation" && (
+          <>
+            <View style={styles.inputRow}>
+              <View style={styles.inputLeft}>
+                <Text variant="titleMedium">
+                  {interestConfig?.label || "Interest Rate"}
+                </Text>
+              </View>
+              <View style={styles.inputRight}>
+                <TextInput
+                  mode="outlined"
+                  value={interestText}
+                  keyboardType="numeric"
+                  onChangeText={(value) => {
+                    setInterestText(value);
 
-                  if (value === "") {
-                    setInterestError(false);
-                    setInterestRate(0);
-                    return;
-                  }
-
-                  // Allow decimal input while typing - only validate on blur or when complete
-                  const num = parseFloat(value);
-                  if (!isNaN(num)) {
-                    // Enforce bounds during typing
-                    if (num < minInterest) {
-                      setInterestError(true);
-                      setInterestRate(Math.max(num, minInterest));
-                    } else if (num > maxInterest) {
-                      setInterestError(true);
-                      setInterestRate(Math.min(num, maxInterest));
-                    } else {
+                    if (value === "") {
                       setInterestError(false);
-                      setInterestRate(num);
+                      setInterestRate(0);
+                      return;
                     }
-                  }
-                }}
-                onBlur={() => {
-                  if (interestText === "") {
-                    setInterestText(minInterest.toString());
-                    setInterestRate(minInterest);
-                    setInterestError(false);
-                    return;
-                  }
 
-                  const num = parseFloat(interestText);
-                  if (isNaN(num) || num < minInterest) {
-                    setInterestText(minInterest.toString());
-                    setInterestRate(minInterest);
-                    setInterestError(false);
-                  } else if (num > maxInterest) {
-                    setInterestText(maxInterest.toString());
-                    setInterestRate(maxInterest);
-                    setInterestError(false);
-                  } else {
-                    const roundedNum = Math.round(num * 10) / 10; // 1 decimal precision
-                    setInterestText(roundedNum.toString());
-                    setInterestRate(roundedNum);
-                    setInterestError(false);
-                  }
-                }}
-                style={[styles.input, interestError && styles.inputError]}
-                error={interestError}
-              />
+                    // Allow decimal input while typing - only validate on blur or when complete
+                    const num = parseFloat(value);
+                    if (!isNaN(num)) {
+                      // Enforce bounds during typing
+                      if (num < minInterest) {
+                        setInterestError(true);
+                        setInterestRate(Math.max(num, minInterest));
+                      } else if (num > maxInterest) {
+                        setInterestError(true);
+                        setInterestRate(Math.min(num, maxInterest));
+                      } else {
+                        setInterestError(false);
+                        setInterestRate(num);
+                      }
+                    }
+                  }}
+                  onBlur={() => {
+                    if (interestText === "") {
+                      setInterestText(minInterest.toString());
+                      setInterestRate(minInterest);
+                      setInterestError(false);
+                      return;
+                    }
+
+                    const num = parseFloat(interestText);
+                    if (isNaN(num) || num < minInterest) {
+                      setInterestText(minInterest.toString());
+                      setInterestRate(minInterest);
+                      setInterestError(false);
+                    } else if (num > maxInterest) {
+                      setInterestText(maxInterest.toString());
+                      setInterestRate(maxInterest);
+                      setInterestError(false);
+                    } else {
+                      const roundedNum = Math.round(num * 100) / 100;
+                      setInterestText(roundedNum.toString());
+                      setInterestRate(roundedNum);
+                      setInterestError(false);
+                    }
+                  }}
+                  style={[styles.input, interestError && styles.inputError]}
+                  error={interestError}
+                />
+              </View>
             </View>
-          </View>
 
-          <Slider
-            style={styles.fullSlider}
-            minimumValue={minInterest}
-            maximumValue={maxInterest}
-            value={interestRate}
-            step={interestStep}
-            minimumTrackTintColor={interestError ? "#ccc" : tileColor}
-            maximumTrackTintColor="#ccc"
-            thumbTintColor={interestError ? "#ccc" : tileColor}
-            onValueChange={(value) => {
-              const rounded = Math.round(value / interestStep) * interestStep;
-              const roundedTo1Decimal = Math.round(rounded * 10) / 10; // Ensure 1 decimal precision
-              setInterestRate(roundedTo1Decimal);
-              setInterestText(roundedTo1Decimal.toString());
-              setInterestError(false);
-            }}
-          />
-        </>
-      )}
+            <Slider
+              style={styles.fullSlider}
+              minimumValue={minInterest}
+              maximumValue={maxInterest}
+              value={interestRate}
+              step={interestStep}
+              minimumTrackTintColor={interestError ? "#ccc" : tileColor}
+              maximumTrackTintColor="#ccc"
+              thumbTintColor={interestError ? "#ccc" : tileColor}
+              onValueChange={(value) => {
+                const rounded = Math.round(value / interestStep) * interestStep;
+                const roundedTo1Decimal = Math.round(rounded * 10) / 10; // Ensure 1 decimal precision
+                setInterestRate(roundedTo1Decimal);
+                setInterestText(roundedTo1Decimal.toString());
+                setInterestError(false);
+              }}
+            />
+          </>
+        )}
 
       {/* Tenure Input - Hide for CAGR calculator, show for others */}
       {loanConfig.calculationMethod !== "cagr" && (
         <>
           <View style={styles.inputRow}>
             <View style={styles.inputLeft}>
-              <Text variant="titleMedium">{tenureConfig?.label || "Time Period"}</Text>
+              <Text variant="titleMedium">
+                {tenureConfig?.label || "Time Period"}
+              </Text>
             </View>
             <View style={styles.inputRight}>
               <TextInput
@@ -760,7 +919,9 @@ export default function Calculator() {
                   const num = parseFloat(value);
                   if (!isNaN(num)) {
                     const roundedNum =
-                      tenureUnit === "years" ? Math.round(num) : Math.round(num); // Whole years for Reduced
+                      tenureUnit === "years"
+                        ? Math.round(num)
+                        : Math.round(num); // Whole years for Reduced
                     if (roundedNum < minTenure) {
                       setTenureError(true);
                       setTenure(roundedNum);
@@ -805,7 +966,9 @@ export default function Calculator() {
         <>
           <View style={styles.inputRow}>
             <View style={styles.inputLeft}>
-              <Text variant="titleMedium">{inflationConfig?.label || "Inflation Rate"}</Text>
+              <Text variant="titleMedium">
+                {inflationConfig?.label || "Inflation Rate"}
+              </Text>
             </View>
             <View style={styles.inputRight}>
               <TextInput
@@ -876,7 +1039,9 @@ export default function Calculator() {
             maximumTrackTintColor="#ccc"
             thumbTintColor={inflationError ? "#ccc" : tileColor}
             onValueChange={(value) => {
-              const rounded = Math.round(value / (inflationStep ?? 0.5)) * (inflationStep ?? 0.5);
+              const rounded =
+                Math.round(value / (inflationStep ?? 0.5)) *
+                (inflationStep ?? 0.5);
               setInflationRate(rounded);
               setInflationText(rounded.toString());
               setInflationError(false);
@@ -890,7 +1055,9 @@ export default function Calculator() {
         <>
           <View style={styles.inputRow}>
             <View style={styles.inputLeft}>
-              <Text variant="titleMedium">{tenureConfig?.label || "Time Period"}</Text>
+              <Text variant="titleMedium">
+                {tenureConfig?.label || "Time Period"}
+              </Text>
             </View>
             <View style={styles.inputRight}>
               <TextInput
@@ -907,7 +1074,9 @@ export default function Calculator() {
                   const num = parseFloat(value);
                   if (!isNaN(num)) {
                     const roundedNum =
-                      tenureUnit === "years" ? Math.round(num) : Math.round(num); // Whole years for Reduced
+                      tenureUnit === "years"
+                        ? Math.round(num)
+                        : Math.round(num); // Whole years for Reduced
                     if (roundedNum < minTenure) {
                       setTenureError(true);
                       setTenure(roundedNum);
@@ -952,7 +1121,9 @@ export default function Calculator() {
         <>
           <View style={styles.inputRow}>
             <View style={styles.inputLeft}>
-              <Text variant="titleMedium">{finalConfig?.label || "Final Value"}</Text>
+              <Text variant="titleMedium">
+                {finalConfig?.label || "Final Value"}
+              </Text>
             </View>
             <View style={styles.inputRight}>
               <TextInput
@@ -1024,7 +1195,8 @@ export default function Calculator() {
             maximumTrackTintColor="#ccc"
             thumbTintColor={finalError ? "#ccc" : tileColor}
             onValueChange={(value) => {
-              const rounded = Math.round(value / (finalStep ?? 10000)) * (finalStep ?? 10000);
+              const rounded =
+                Math.round(value / (finalStep ?? 10000)) * (finalStep ?? 10000);
               setFinalInvestment(rounded);
               setFinalText(formatINR(rounded));
               setFinalError(false);
@@ -1038,7 +1210,9 @@ export default function Calculator() {
         <>
           <View style={styles.inputRow}>
             <View style={styles.inputLeft}>
-              <Text variant="titleMedium">{withdrawalConfig?.label || "Monthly Withdrawal"}</Text>
+              <Text variant="titleMedium">
+                {withdrawalConfig?.label || "Monthly Withdrawal"}
+              </Text>
             </View>
             <View style={styles.inputRight}>
               <TextInput
@@ -1110,7 +1284,9 @@ export default function Calculator() {
             maximumTrackTintColor="#ccc"
             thumbTintColor={withdrawalError ? "#ccc" : tileColor}
             onValueChange={(value) => {
-              const rounded = Math.round(value / (withdrawalStep ?? 1000)) * (withdrawalStep ?? 1000);
+              const rounded =
+                Math.round(value / (withdrawalStep ?? 1000)) *
+                (withdrawalStep ?? 1000);
               setWithdrawal(rounded);
               setWithdrawalText(formatINR(rounded));
               setWithdrawalError(false);
@@ -1186,9 +1362,18 @@ export default function Calculator() {
       {/* Inflation Display - Show above donut chart for inflation calculator */}
       {isInflation && (
         <View style={styles.cagrDisplay}>
-          <Text variant="headlineMedium" style={{ color: theme.colors.onSurfaceVariant, textAlign: 'center' }}>
+          <Text
+            variant="headlineMedium"
+            style={{
+              color: theme.colors.onSurfaceVariant,
+              textAlign: "center",
+            }}
+          >
             Future Value is{" "}
-            <Text variant="headlineMedium" style={{ color: '#F44336', fontWeight: 'bold' }}>
+            <Text
+              variant="headlineMedium"
+              style={{ color: "#F44336", fontWeight: "bold" }}
+            >
               ₹{formatINR(Math.round(finalValue))}
             </Text>
           </Text>
@@ -1198,9 +1383,18 @@ export default function Calculator() {
       {/* CAGR Display - Show above donut chart for CAGR calculator */}
       {isCAGR && (
         <View style={styles.cagrDisplay}>
-          <Text variant="headlineMedium" style={{ color: theme.colors.onSurfaceVariant, textAlign: 'center' }}>
+          <Text
+            variant="headlineMedium"
+            style={{
+              color: theme.colors.onSurfaceVariant,
+              textAlign: "center",
+            }}
+          >
             CAGR is{" "}
-            <Text variant="headlineMedium" style={{ color: '#4CAF50', fontWeight: 'bold' }}>
+            <Text
+              variant="headlineMedium"
+              style={{ color: "#4CAF50", fontWeight: "bold" }}
+            >
               {cagr.toFixed(2)}%
             </Text>
           </Text>
@@ -1230,43 +1424,39 @@ export default function Calculator() {
       <DataTableComponent
         data={
           isInflation
-            ? generateInflationSchedule(
-                currentCost,
-                inflationRate,
-                tenure
-              )
+            ? generateInflationSchedule(currentCost, inflationRate, tenure)
             : isCAGR
-            ? generateCAGRSchedule(
-                initialInvestment,
-                finalInvestment,
-                cagr,
-                tenure
-              )
-            : isSWP
-            ? generateSWPSchedule(
-                amount,
-                withdrawal,
-                interestRate,
-                toMonths(tenure, tenureUnit)
-              )
-            : isSIP
-            ? loanConfig.calculationMethod === "sip-stepup"
-            ? generateSIPStepUpSchedule(
-                amount,
-                interestRate,
-                toMonths(tenure, tenureUnit),
-                stepUpRate
-              )
-            : generateSIPReturns(
-                amount,
-                interestRate,
-                toMonths(tenure, tenureUnit)
-              )
-            : generateEMISchedule(
-                amount,
-                interestRate,
-                toMonths(tenure, tenureUnit)
-              )
+              ? generateCAGRSchedule(
+                  initialInvestment,
+                  finalInvestment,
+                  cagr,
+                  tenure,
+                )
+              : isSWP
+                ? generateSWPSchedule(
+                    amount,
+                    withdrawal,
+                    interestRate,
+                    toMonths(tenure, tenureUnit),
+                  )
+                : isSIP
+                  ? loanConfig.calculationMethod === "sip-stepup"
+                    ? generateSIPStepUpSchedule(
+                        amount,
+                        interestRate,
+                        toMonths(tenure, tenureUnit),
+                        stepUpRate,
+                      )
+                    : generateSIPReturns(
+                        amount,
+                        interestRate,
+                        toMonths(tenure, tenureUnit),
+                      )
+                  : generateEMISchedule(
+                      amount,
+                      interestRate,
+                      toMonths(tenure, tenureUnit),
+                    )
         }
         formatINR={formatINR}
         columns={
@@ -1300,196 +1490,201 @@ export default function Calculator() {
                 },
               ]
             : isCAGR
-            ? [
-                {
-                  key: "month",
-                  title: "Month",
-                  dataIndex: "month",
-                  width: 80,
-                },
-                {
-                  key: "year",
-                  title: "Year",
-                  dataIndex: "year",
-                  width: 60,
-                },
-                {
-                  key: "startValue",
-                  title: "Start Value",
-                  dataIndex: "startValue",
-                  render: (value) => `₹${formatINR(value)}`,
-                  width: 100,
-                },
-                {
-                  key: "endValue",
-                  title: "End Value",
-                  dataIndex: "endValue",
-                  render: (value) => `₹${formatINR(value)}`,
-                  width: 100,
-                },
-                {
-                  key: "totalAppreciation",
-                  title: "Total Appreciation",
-                  dataIndex: "totalAppreciation",
-                  render: (value) => `₹${formatINR(value)}`,
-                  width: 120,
-                },
-              ]
-            : isSIP
-            ? [
-                {
-                  key: "month",
-                  title: "Month",
-                  dataIndex: "month",
-                  width: 80,
-                },
-                {
-                  key: "invested",
-                  title: "Invested",
-                  dataIndex: "invested",
-                  render: (value) => `₹${formatINR(value)}`,
-                  width: 100,
-                },
-                {
-                  key: "returns",
-                  title: "Returns",
-                  dataIndex: "returns",
-                  render: (value) => `₹${formatINR(value)}`,
-                  width: 100,
-                },
-                {
-                  key: "totalValue",
-                  title: "Total Value",
-                  dataIndex: "totalValue",
-                  render: (value) => `₹${formatINR(value)}`,
-                  width: 100,
-                }
-              ]
-            : isSWP
-            ? [
-                {
-                  key: "month",
-                  title: "Month",
-                  dataIndex: "month",
-                  width: 80,
-                },
-                {
-                  key: "totalInvestment",
-                  title: "Total Investment",
-                  dataIndex: "totalInvestment",
-                  render: (value) => `₹${formatINR(value)}`,
-                  width: 120,
-                },
-                {
-                  key: "withdrawn",
-                  title: "Withdrawn",
-                  dataIndex: "withdrawn",
-                  render: (value) => `₹${formatINR(value)}`,
-                  width: 100,
-                },
-                {
-                  key: "totalWithdrawn",
-                  title: "Total Withdrawn",
-                  dataIndex: "totalWithdrawn",
-                  render: (value) => `₹${formatINR(value)}`,
-                  width: 120,
-                },
-                {
-                  key: "returns",
-                  title: "Returns",
-                  dataIndex: "returns",
-                  render: (value) => `₹${formatINR(value)}`,
-                  width: 100,
-                },
-                {
-                  key: "finalValue",
-                  title: "Final Value",
-                  dataIndex: "finalValue",
-                  render: (value) => `₹${formatINR(value)}`,
-                  width: 100,
-                },
-              ]
-            : [
-                {
-                  key: "month",
-                  title: "Month",
-                  dataIndex: "month",
-                  width: 80,
-                },
-                {
-                  key: "emi",
-                  title: "EMI",
-                  dataIndex: "emi",
-                  render: (value) => `₹${formatINR(value)}`,
-                  width: 100,
-                },
-                {
-                  key: "principal",
-                  title: "Principal",
-                  dataIndex: "principal",
-                  render: (value) => `₹${formatINR(value)}`,
-                  width: 100,
-                },
-                {
-                  key: "interest",
-                  title: "Interest",
-                  dataIndex: "interest",
-                  render: (value) => `₹${formatINR(value)}`,
-                  width: 100,
-                },
-                {
-                  key: "balance",
-                  title: "Balance",
-                  dataIndex: "balance",
-                  render: (value) => `₹${formatINR(value)}`,
-                  width: 100,
-                },
-              ]
+              ? [
+                  {
+                    key: "month",
+                    title: "Month",
+                    dataIndex: "month",
+                    width: 80,
+                  },
+                  {
+                    key: "year",
+                    title: "Year",
+                    dataIndex: "year",
+                    width: 60,
+                  },
+                  {
+                    key: "startValue",
+                    title: "Start Value",
+                    dataIndex: "startValue",
+                    render: (value) => `₹${formatINR(value)}`,
+                    width: 100,
+                  },
+                  {
+                    key: "endValue",
+                    title: "End Value",
+                    dataIndex: "endValue",
+                    render: (value) => `₹${formatINR(value)}`,
+                    width: 100,
+                  },
+                  {
+                    key: "totalAppreciation",
+                    title: "Total Appreciation",
+                    dataIndex: "totalAppreciation",
+                    render: (value) => `₹${formatINR(value)}`,
+                    width: 120,
+                  },
+                ]
+              : isSIP
+                ? [
+                    {
+                      key: "month",
+                      title: "Month",
+                      dataIndex: "month",
+                      width: 80,
+                    },
+                    {
+                      key: "invested",
+                      title: "Invested",
+                      dataIndex: "invested",
+                      render: (value) => `₹${formatINR(value)}`,
+                      width: 100,
+                    },
+                    {
+                      key: "returns",
+                      title: "Returns",
+                      dataIndex: "returns",
+                      render: (value) => `₹${formatINR(value)}`,
+                      width: 100,
+                    },
+                    {
+                      key: "totalValue",
+                      title: "Total Value",
+                      dataIndex: "totalValue",
+                      render: (value) => `₹${formatINR(value)}`,
+                      width: 100,
+                    },
+                  ]
+                : isSWP
+                  ? [
+                      {
+                        key: "month",
+                        title: "Month",
+                        dataIndex: "month",
+                        width: 80,
+                      },
+                      {
+                        key: "totalInvestment",
+                        title: "Total Investment",
+                        dataIndex: "totalInvestment",
+                        render: (value) => `₹${formatINR(value)}`,
+                        width: 120,
+                      },
+                      {
+                        key: "withdrawn",
+                        title: "Withdrawn",
+                        dataIndex: "withdrawn",
+                        render: (value) => `₹${formatINR(value)}`,
+                        width: 100,
+                      },
+                      {
+                        key: "totalWithdrawn",
+                        title: "Total Withdrawn",
+                        dataIndex: "totalWithdrawn",
+                        render: (value) => `₹${formatINR(value)}`,
+                        width: 120,
+                      },
+                      {
+                        key: "returns",
+                        title: "Returns",
+                        dataIndex: "returns",
+                        render: (value) => `₹${formatINR(value)}`,
+                        width: 100,
+                      },
+                      {
+                        key: "finalValue",
+                        title: "Final Value",
+                        dataIndex: "finalValue",
+                        render: (value) => `₹${formatINR(value)}`,
+                        width: 100,
+                      },
+                    ]
+                  : [
+                      {
+                        key: "month",
+                        title: "Month",
+                        dataIndex: "month",
+                        width: 80,
+                      },
+                      {
+                        key: "emi",
+                        title: "EMI",
+                        dataIndex: "emi",
+                        render: (value) => `₹${formatINR(value)}`,
+                        width: 100,
+                      },
+                      {
+                        key: "principal",
+                        title: "Principal",
+                        dataIndex: "principal",
+                        render: (value) => `₹${formatINR(value)}`,
+                        width: 100,
+                      },
+                      {
+                        key: "interest",
+                        title: "Interest",
+                        dataIndex: "interest",
+                        render: (value) => `₹${formatINR(value)}`,
+                        width: 100,
+                      },
+                      {
+                        key: "balance",
+                        title: "Balance",
+                        dataIndex: "balance",
+                        render: (value) => `₹${formatINR(value)}`,
+                        width: 100,
+                      },
+                    ]
         }
         pagination={
           isInflation
-            ? generateInflationSchedule(
-                currentCost,
-                inflationRate,
-                tenure,
-              ).length > 12
+            ? generateInflationSchedule(currentCost, inflationRate, tenure)
+                .length > 12
             : isCAGR
-            ? generateCAGRSchedule(
-                initialInvestment,
-                finalInvestment,
-                cagr,
-                tenure,
-              ).length > 12
-            : isSWP
-            ? generateSWPSchedule(
-                amount,
-                withdrawal,
-                interestRate,
-                toMonths(tenure, tenureUnit),
-              ).length > 12
-            : isSIP
-            ? loanConfig.calculationMethod === "sip-stepup"
-            ? generateSIPStepUpSchedule(
-                amount,
-                interestRate,
-                toMonths(tenure, tenureUnit),
-                stepUpRate
-              ).length > 12
-            : generateSIPReturns(
-                amount,
-                interestRate,
-                toMonths(tenure, tenureUnit),
-              ).length > 12
-            : generateEMISchedule(
-                amount,
-                interestRate,
-                toMonths(tenure, tenureUnit),
-              ).length > 12
+              ? generateCAGRSchedule(
+                  initialInvestment,
+                  finalInvestment,
+                  cagr,
+                  tenure,
+                ).length > 12
+              : isSWP
+                ? generateSWPSchedule(
+                    amount,
+                    withdrawal,
+                    interestRate,
+                    toMonths(tenure, tenureUnit),
+                  ).length > 12
+                : isSIP
+                  ? loanConfig.calculationMethod === "sip-stepup"
+                    ? generateSIPStepUpSchedule(
+                        amount,
+                        interestRate,
+                        toMonths(tenure, tenureUnit),
+                        stepUpRate,
+                      ).length > 12
+                    : generateSIPReturns(
+                        amount,
+                        interestRate,
+                        toMonths(tenure, tenureUnit),
+                      ).length > 12
+                  : generateEMISchedule(
+                      amount,
+                      interestRate,
+                      toMonths(tenure, tenureUnit),
+                    ).length > 12
         }
         numberOfItemsPerPage={12}
         searchable={false}
         searchPlaceholder={
-          isInflation ? "Search inflation schedule..." : (isCAGR ? "Search CAGR schedule..." : (isSWP ? "Search SWP schedule..." : (isSIP ? "Search SIP schedule..." : "Search EMI schedule...")))
+          isInflation
+            ? "Search inflation schedule..."
+            : isCAGR
+              ? "Search CAGR schedule..."
+              : isSWP
+                ? "Search SWP schedule..."
+                : isSIP
+                  ? "Search SIP schedule..."
+                  : "Search EMI schedule..."
         }
         horizontalScroll={true}
         cellTextStyle={{ fontSize: 12 }}
@@ -1556,8 +1751,8 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   cagrDisplay: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     marginBottom: 16,
     paddingVertical: 12,
   },
