@@ -7,6 +7,8 @@ import { formatINR, parseINR } from "../../utils/common";
 import { calculateLoanPrepayment } from "../../utils/loanPrepayment";
 import DataTableComponent from "../grid/DataTable";
 
+import { Button, IconButton } from "react-native-paper";
+
 const LoanPrepaymentCalculator = ({ tileColor }) => {
   const theme = useTheme();
 
@@ -20,6 +22,10 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
   const [prepaymentAmount, setPrepaymentAmount] = useState(0);
   const [prepaymentText, setPrepaymentText] = useState("0");
   const [prepaymentType, setPrepaymentType] = useState("lumpsum");
+  const [prepaymentMonth, setPrepaymentMonth] = useState("1");
+  const [prepaymentDurationYears, setPrepaymentDurationYears] = useState("5");
+  const [prepaymentStep, setPrepaymentStep] = useState("1");
+  const [prepaymentPeriodTiming, setPrepaymentPeriodTiming] = useState("start");
   const [prepaymentPenalty, setPrepaymentPenalty] = useState(0);
   const [prepaymentPenaltyText, setPrepaymentPenaltyText] = useState("0");
   const [refinanceCharge, setRefinanceCharge] = useState(0);
@@ -43,10 +49,38 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
   // Prepayment type options
   const prepaymentOptions = [
     { label: "Lumpsum", value: "lumpsum" },
-    { label: "Yearly", value: "yearly" },
-    { label: "Quarterly", value: "quarterly" },
     { label: "Monthly", value: "monthly" },
+    { label: "Quarterly", value: "quarterly" },
+    { label: "Half-Yearly", value: "halfyearly" },
+    { label: "Yearly", value: "yearly" },
   ];
+
+  const monthOptions = [
+    { label: "January", value: "1" },
+    { label: "February", value: "2" },
+    { label: "March", value: "3" },
+    { label: "April", value: "4" },
+    { label: "May", value: "5" },
+    { label: "June", value: "6" },
+    { label: "July", value: "7" },
+    { label: "August", value: "8" },
+    { label: "September", value: "9" },
+    { label: "October", value: "10" },
+    { label: "November", value: "11" },
+    { label: "December", value: "12" },
+  ];
+
+  const [lumpsumEntries, setLumpsumEntries] = useState([
+    {
+      id: 1,
+      year: "1",
+      month: "1",
+      amount: 0,
+      amountText: "",
+    },
+  ]);
+
+  const [nextLumpsumEntryId, setNextLumpsumEntryId] = useState(2);
 
   // Calculate prepayment schedule
   const result = useMemo(
@@ -61,6 +95,11 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
         prepaymentPenaltyMode,
         refinanceCharge,
         refinanceChargeMode,
+        Number(prepaymentMonth),
+        Number(prepaymentDurationYears),
+        Number(prepaymentStep),
+        prepaymentPeriodTiming,
+        lumpsumEntries,
       ),
     [
       principal,
@@ -72,6 +111,11 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
       prepaymentPenaltyMode,
       refinanceCharge,
       refinanceChargeMode,
+      prepaymentMonth,
+      prepaymentDurationYears,
+      prepaymentStep,
+      prepaymentPeriodTiming,
+      lumpsumEntries,
     ],
   );
 
@@ -255,7 +299,7 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
         }
       } else {
         const amountVal = parseINR(value);
-        if (amountVal < 1000) {
+        if (amountVal < 0) {
           setPrepaymentPenaltyError(true);
           setPrepaymentPenalty(amountVal);
         } else if (amountVal <= 100000) {
@@ -367,7 +411,7 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
     >
       {/* Outstanding Principal */}
       <View style={styles.inputRow}>
-        <View style={styles.inputLeft}>
+        <View style={{ flex: 1 }}>
           <Text variant="titleMedium" style={{ color: themeStyles.textColor }}>
             Outstanding Principal
           </Text>
@@ -405,7 +449,7 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
 
       {/* Remaining Tenure */}
       <View style={styles.inputRow}>
-        <View style={styles.inputLeft}>
+        <View style={{ flex: 1 }}>
           <Text variant="titleMedium" style={{ color: themeStyles.textColor }}>
             Remaining Tenure (Months)
           </Text>
@@ -442,7 +486,7 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
 
       {/* Rate of Interest */}
       <View style={styles.inputRow}>
-        <View style={styles.inputLeft}>
+        <View style={{ flex: 1 }}>
           <Text variant="titleMedium" style={{ color: themeStyles.textColor }}>
             Rate of Interest (%)
           </Text>
@@ -483,32 +527,340 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
       >
         Prepayment Schedule
       </Text>
+
       <View style={styles.inputRow}>
-        <View style={styles.inputLeft}>
+        <View style={{ flex: 1 }}>
           <Dropdown
-            label=""
+            label="Prepayment Type"
             value={prepaymentType}
             onSelect={setPrepaymentType}
             options={prepaymentOptions}
             placeholder="Select schedule"
-            style={[styles.input]}
+            style={styles.input}
             hideMenuHeader
             mode="outlined"
           />
         </View>
-        <View style={styles.inputRight}>
-          <TextInput
-            mode="outlined"
-            value={prepaymentText}
-            keyboardType="numeric"
-            onChangeText={handlePrepaymentChange}
-            onBlur={handlePrepaymentBlur}
-            left={<TextInput.Affix text="₹" />}
-            style={[styles.input, prepaymentError && styles.inputError]}
-            error={prepaymentError}
-          />
-        </View>
+
+        {prepaymentType !== "lumpsum" && (
+          <View style={styles.inputRight}>
+            <TextInput
+              mode="outlined"
+              label="Prepayment Amount"
+              value={prepaymentText}
+              keyboardType="numeric"
+              onChangeText={handlePrepaymentChange}
+              onBlur={handlePrepaymentBlur}
+              left={<TextInput.Affix text="₹" />}
+              style={[styles.input, prepaymentError && styles.inputError]}
+              error={prepaymentError}
+            />
+          </View>
+        )}
       </View>
+
+      {prepaymentType === "lumpsum" && (
+        <View
+          style={{
+            marginBottom: 16,
+          }}
+        >
+          {lumpsumEntries.map((entry, index) => {
+            const maxYear = Math.max(1, Math.ceil(tenure / 12));
+
+            const selectedYear = Math.min(
+              maxYear,
+              Math.max(1, Number(entry.year) || 1),
+            );
+
+            const monthsAvailable = Math.max(
+              1,
+              Math.min(12, tenure - (selectedYear - 1) * 12),
+            );
+
+            const entryMonthOptions = monthOptions.slice(0, monthsAvailable);
+
+            const safeMonth = Math.min(
+              Math.max(1, Number(entry.month) || 1),
+              monthsAvailable,
+            );
+
+            const yearOptions = Array.from({ length: maxYear }, (_, i) => ({
+              label: `Year ${i + 1}`,
+              value: String(i + 1),
+            }));
+
+            return (
+              <View
+                key={entry.id}
+                style={{
+                  borderWidth: 1,
+                  borderColor: theme.colors.outline,
+                  borderRadius: 8,
+                  padding: 12,
+                  marginBottom: 12,
+                }}
+              >
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    marginBottom: 8,
+                  }}
+                >
+                  <Text
+                    variant="titleSmall"
+                    style={{ color: themeStyles.textColor }}
+                  >
+                    Prepayment {index + 1}
+                  </Text>
+
+                  <IconButton
+                    icon="close"
+                    size={20}
+                    accessibilityLabel={`Remove prepayment ${index + 1}`}
+                    onPress={() =>
+                      setLumpsumEntries((current) =>
+                        current.filter((item) => item.id !== entry.id),
+                      )
+                    }
+                    style={{ margin: 0 }}
+                  />
+                </View>
+
+                <View style={styles.inputRow}>
+                  <View style={{ flex: 1 }}>
+                    <Dropdown
+                      label="Year"
+                      value={String(selectedYear)}
+                      onSelect={(value) =>
+                        setLumpsumEntries((current) =>
+                          current.map((item) =>
+                            item.id === entry.id
+                              ? { ...item, year: value, month: "1" }
+                              : item,
+                          ),
+                        )
+                      }
+                      options={yearOptions}
+                      style={styles.input}
+                      hideMenuHeader
+                      mode="outlined"
+                    />
+                  </View>
+
+                  <View style={styles.inputRight}>
+                    <Dropdown
+                      label="Month"
+                      value={String(safeMonth)}
+                      onSelect={(value) =>
+                        setLumpsumEntries((current) =>
+                          current.map((item) =>
+                            item.id === entry.id
+                              ? { ...item, month: value }
+                              : item,
+                          ),
+                        )
+                      }
+                      options={entryMonthOptions}
+                      style={styles.input}
+                      hideMenuHeader
+                      mode="outlined"
+                    />
+                  </View>
+                </View>
+
+                <TextInput
+                  mode="outlined"
+                  label="Prepayment Amount (Max ₹10,00,000)"
+                  value={entry.amountText}
+                  keyboardType="numeric"
+                  left={<TextInput.Affix text="₹" />}
+                  onChangeText={(value) => {
+                    const cleanedValue = value.replace(/[^\d]/g, "");
+                    const numeric = Math.min(
+                      1000000,
+                      Number(cleanedValue) || 0,
+                    );
+
+                    setLumpsumEntries((current) =>
+                      current.map((item) =>
+                        item.id === entry.id
+                          ? {
+                              ...item,
+                              amountText: value,
+                              amount: numeric,
+                            }
+                          : item,
+                      ),
+                    );
+                  }}
+                  onBlur={() =>
+                    setLumpsumEntries((current) =>
+                      current.map((item) => {
+                        if (item.id !== entry.id) return item;
+
+                        const numeric = parseINR(item.amountText);
+
+                        const amount = Math.min(
+                          1000000,
+                          Math.max(0, Number.isFinite(numeric) ? numeric : 0),
+                        );
+
+                        return {
+                          ...item,
+                          amount,
+                          amountText: amount > 0 ? formatINR(amount) : "",
+                        };
+                      }),
+                    )
+                  }
+                  style={styles.input}
+                />
+
+                <Text
+                  variant="bodySmall"
+                  style={{
+                    color: themeStyles.infoTextColor,
+                    marginTop: 4,
+                  }}
+                ></Text>
+              </View>
+            );
+          })}
+
+          <Button
+            mode="outlined"
+            icon="plus"
+            onPress={() => {
+              setLumpsumEntries((current) => [
+                ...current,
+                {
+                  id: nextLumpsumEntryId,
+                  year: "1",
+                  month: "1",
+                  amount: 0,
+                  amountText: "",
+                },
+              ]);
+
+              setNextLumpsumEntryId((current) => current + 1);
+            }}
+          >
+            Add Prepayment
+          </Button>
+
+          <Text
+            variant="bodySmall"
+            style={{
+              color: themeStyles.textColor,
+              marginTop: 8,
+            }}
+          >
+            Total planned lumpsum: ₹
+            {formatINR(
+              lumpsumEntries.reduce(
+                (sum, item) => sum + (Number(item.amount) || 0),
+                0,
+              ),
+            )}
+          </Text>
+        </View>
+      )}
+
+      {prepaymentType === "monthly" && (
+        <View style={styles.inputRow}>
+          <View style={{ flex: 1 }}>
+            <TextInput
+              mode="outlined"
+              label="Duration (Years)"
+              value={prepaymentDurationYears}
+              keyboardType="numeric"
+              onChangeText={(value) =>
+                setPrepaymentDurationYears(value.replace(/[^0-9]/g, ""))
+              }
+              style={styles.input}
+            />
+          </View>
+        </View>
+      )}
+
+      {["quarterly", "halfyearly"].includes(prepaymentType) && (
+        <View style={styles.inputRow}>
+          <View style={{ flex: 1 }}>
+            <Dropdown
+              label="Payment Timing"
+              value={prepaymentPeriodTiming}
+              onSelect={setPrepaymentPeriodTiming}
+              options={[
+                {
+                  label:
+                    prepaymentType === "quarterly"
+                      ? "Start of Quarter"
+                      : "Start of Half-Year",
+                  value: "start",
+                },
+                {
+                  label:
+                    prepaymentType === "quarterly"
+                      ? "End of Quarter"
+                      : "End of Half-Year",
+                  value: "end",
+                },
+              ]}
+              style={styles.input}
+              hideMenuHeader
+              mode="outlined"
+            />
+          </View>
+
+          <View style={styles.inputRight}>
+            <TextInput
+              mode="outlined"
+              label="Duration (Years)"
+              value={prepaymentDurationYears}
+              keyboardType="numeric"
+              onChangeText={(value) =>
+                setPrepaymentDurationYears(value.replace(/[^0-9]/g, ""))
+              }
+              onBlur={() => {
+                const value = Math.max(
+                  1,
+                  Math.min(100, Number(prepaymentDurationYears) || 1),
+                );
+                setPrepaymentDurationYears(String(value));
+              }}
+              style={styles.input}
+            />
+          </View>
+        </View>
+      )}
+
+      {prepaymentType === "yearly" && (
+        <View style={styles.inputRow}>
+          <View style={{ flex: 1 }}>
+            <TextInput
+              mode="outlined"
+              label="Step / Interval (Years)"
+              value={prepaymentStep}
+              keyboardType="numeric"
+              onChangeText={(value) =>
+                setPrepaymentStep(value.replace(/[^0-9]/g, ""))
+              }
+              onBlur={() => {
+                const value = Math.max(
+                  1,
+                  Math.min(100, Number(prepaymentStep) || 1),
+                );
+                setPrepaymentStep(String(value));
+              }}
+              style={styles.input}
+            />
+          </View>
+          <View style={styles.inputRight} />
+        </View>
+      )}
 
       {/* Prepayment Penalty */}
       <Text
@@ -518,7 +870,7 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
         Prepayment Penalty
       </Text>
       <View style={styles.inputRow}>
-        <View style={styles.inputLeft}>
+        <View style={{ flex: 1 }}>
           <View style={styles.radioButtonContainer}>
             <View style={styles.radioButtonItem}>
               <RadioButton
@@ -604,7 +956,7 @@ const LoanPrepaymentCalculator = ({ tileColor }) => {
         Loan Refinance Charge
       </Text>
       <View style={styles.inputRow}>
-        <View style={styles.inputLeft}>
+        <View style={{ flex: 1 }}>
           <View style={styles.radioButtonContainer}>
             <View style={styles.radioButtonItem}>
               <RadioButton
@@ -894,11 +1246,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     marginBottom: 16,
+    gap: 12,
   },
   inputLeft: {
     flex: 1,
-    justifyContent: "center",
-    paddingRight: 16,
   },
   inputRight: {
     flex: 1,

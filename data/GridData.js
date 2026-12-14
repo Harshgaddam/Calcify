@@ -46,5 +46,5 @@ export const GRID_DATA = [
     title: "Loan Prepayment",
     subtitle: "Calculate savings with loan prepayments",
     color: "#88a84d",
-  }
+  },
 ];
