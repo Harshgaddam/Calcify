@@ -11,7 +11,7 @@ export const LOAN_CONSTANTS = {
     },
     interest: {
       min: 6.5,
-      max: 11,
+      max: 15,
       step: 0.01,
       label: "Rate of Interest (%)",
     },
